@@ -1,0 +1,6 @@
+﻿CREATE TABLE Patient (
+    PatientID INT IDENTITY(1, 1) PRIMARY KEY,
+    PersonID INT NOT NULL UNIQUE,
+    IsActive BIT NOT NULL DEFAULT 1,
+    CONSTRAINT FK_Patient_Person FOREIGN KEY (PersonID) REFERENCES Person(PersonID)
+);
