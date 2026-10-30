@@ -6,7 +6,7 @@
     NationalNo VARCHAR(30) NOT NULL UNIQUE,
     CountryID INT NOT NULL,
     BirthDate DATETIME NOT NULL,
-    Gender INT NOT NULL, -- 1: Male, 2: Female
+    Gender TINYINT NOT NULL, -- 1: Male, 2: Female
     Phone VARCHAR(30) NOT NULL,
     Email VARCHAR(50) NULL,
     Address NVARCHAR(150) NULL,

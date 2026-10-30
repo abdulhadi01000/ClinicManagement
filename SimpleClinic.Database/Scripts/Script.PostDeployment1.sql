@@ -1,6 +1,6 @@
-﻿IF NOT EXISTS (SELECT 1 FROM Countries)
+﻿IF NOT EXISTS (SELECT 1 FROM Country)
 BEGIN
-    INSERT INTO Countries (CountryName) VALUES 
+    INSERT INTO Country(CountryName) VALUES 
     (N'Jordan'), (N'Saudi Arabia'), (N'United Arab Emirates'), 
     (N'Egypt'), (N'United States'), (N'United Kingdom');
 END
