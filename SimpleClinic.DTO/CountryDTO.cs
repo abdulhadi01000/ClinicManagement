@@ -1,6 +1,6 @@
 ﻿namespace SimpleClinic.DTO
 {
-    public class Country
+    public class CountryDTO
     {
         public int CountryID {set; get;}
         public string? CountryName { set; get; }

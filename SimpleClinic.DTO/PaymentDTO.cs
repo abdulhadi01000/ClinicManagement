@@ -1,13 +1,13 @@
 ﻿namespace SimpleClinic.DTO
 {
-    public class Payment
+    public class PaymentDTO
     {
         public int PaymentID {set; get;}
         public int AppointmentID { set; get; }
-        public Appointment? Appointment {set; get;}
+        public AppointmentDTO? Appointment {set; get;}
         public DateTime PaymentDate {set; get;}
         public int PaymentMethodID { get; set; }
-        public PaymentMethod? PaymentMethod {set; get;}
+        public PaymentMethodDTO? PaymentMethod {set; get;}
         public decimal AmountPaid {set; get;}
         public string? Notes { set; get; }
     }

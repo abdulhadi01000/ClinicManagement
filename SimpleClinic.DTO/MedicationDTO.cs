@@ -1,6 +1,6 @@
 ﻿namespace SimpleClinic.DTO
 {
-    public class Medication
+    public class MedicationDTO
     {
         public int MedicationID {set; get;}
         public string? MedicationName {set; get;}
