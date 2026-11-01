@@ -6,7 +6,7 @@ using CountryDTO = SimpleClinic.DTO.CountryDTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class Person
+    public static class PersonDAL
     {
         public static async Task<int> AddPersonAsync(PersonDTO p)
         {

@@ -5,7 +5,7 @@ using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class Country
+    public static class CountryDAL
     {
         public static async Task<CountryDTO?> GetCountryDataByIDAsync(int countryID)
         {
