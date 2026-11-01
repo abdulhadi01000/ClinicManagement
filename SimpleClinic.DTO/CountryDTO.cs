@@ -2,7 +2,7 @@
 {
     public class CountryDTO
     {
-        public int CountryID {set; get;}
-        public string? CountryName { set; get; }
+        public int CountryID { get; set; }
+        public string? CountryName { get; set; }
     }
 }

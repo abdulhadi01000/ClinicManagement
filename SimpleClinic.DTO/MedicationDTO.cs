@@ -2,13 +2,13 @@
 {
     public class MedicationDTO
     {
-        public int MedicationID {set; get;}
-        public string? MedicationName {set; get;}
-        public string? Category {set; get;}
-        public string? DosageForm {set; get;}
-        public string? Strength {set; get;}
-        public string? Manufacturer {set; get;}
-        public string? Indication {set; get;}
-        public string? Classification { set; get; }
+        public int MedicationID { get; set; }
+        public string? MedicationName { get; set; }
+        public string? Category { get; set; }
+        public string? DosageForm { get; set; }
+        public string? Strength { get; set; }
+        public string? Manufacturer { get; set; }
+        public string? Indication { get; set; }
+        public string? Classification { get; set; }
     }
 }

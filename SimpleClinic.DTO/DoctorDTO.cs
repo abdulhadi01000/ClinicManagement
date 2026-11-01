@@ -2,9 +2,9 @@
 {
     public class DoctorDTO : PersonDTO
     {
-        public int DoctorID {set; get;}
-        public int SpecializationID { set; get; }
-        public SpecializationDTO? Specialization {set; get;}
-        public bool IsActive { set; get; }
+        public int DoctorID { get; set; }
+        public int SpecializationID { get; set; }
+        public SpecializationDTO? Specialization { get; set; }
+        public bool IsActive { get; set; }
     }
 }

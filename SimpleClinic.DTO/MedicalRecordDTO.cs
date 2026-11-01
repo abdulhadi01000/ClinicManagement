@@ -2,11 +2,11 @@
 {
     public class MedicalRecordDTO
     {
-        public int MedicalRecordID {set; get;}
-        public int AppointmentID { set; get; }
-        public AppointmentDTO? Appointment {set; get;}
-        public string? Description {set; get;}
-        public string? Diagnosis {set; get;}
-        public string? Notes { set; get; }
+        public int MedicalRecordID { get; set; }
+        public int AppointmentID { get; set; }
+        public AppointmentDTO? Appointment { get; set; }
+        public string? Description { get; set; }
+        public string? Diagnosis { get; set; }
+        public string? Notes { get; set; }
     }
 }

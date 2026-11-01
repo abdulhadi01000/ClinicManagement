@@ -2,7 +2,7 @@
 {
     public class PatientDTO : PersonDTO
     {
-        public int PatientID {set; get;}
-        public bool IsActive { set; get; }
+        public int PatientID { get; set; }
+        public bool IsActive { get; set; }
     }
 }

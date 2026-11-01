@@ -2,7 +2,7 @@
 {
     public class SpecializationDTO
     {
-        public int SpecializationID {set; get;}
-        public string? SpecializationName { set; get; }
+        public int SpecializationID { get; set; }
+        public string? SpecializationName { get; set; }
     }
 }

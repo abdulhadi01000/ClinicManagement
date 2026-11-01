@@ -3,7 +3,7 @@ namespace SimpleClinic.DTO
 {
     public class PaymentMethodDTO
     {
-        public int PaymentMethodID {set; get;}
-        public string? MethodName { set; get; }
+        public int PaymentMethodID { get; set; }
+        public string? MethodName { get; set; }
     }
 }
