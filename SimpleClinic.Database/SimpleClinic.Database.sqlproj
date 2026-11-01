@@ -61,6 +61,7 @@
     <Folder Include="StoredProcedures" />
     <Folder Include="StoredProcedures\Person" />
     <Folder Include="StoredProcedures\Country" />
+    <Folder Include="StoredProcedures\Patient" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="Tables\Person.sql" />
@@ -80,6 +81,11 @@
     <Build Include="StoredProcedures\Person\usp_Person_GetByID.sql" />
     <Build Include="StoredProcedures\Country\usp_Country_GetAll.sql" />
     <Build Include="StoredProcedures\Country\usp_Country_GetByID.sql" />
+    <Build Include="StoredProcedures\Patient\usp_Patient_Add.sql" />
+    <Build Include="StoredProcedures\Patient\usp_Patient_Update.sql" />
+    <Build Include="StoredProcedures\Patient\usp_Patient_Delete.sql" />
+    <Build Include="StoredProcedures\Patient\usp_Patient_GetByID.sql" />
+    <Build Include="StoredProcedures\Patient\usp_Patient_GetAll.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />
