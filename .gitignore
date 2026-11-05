@@ -87,7 +87,6 @@ $RECYCLE.BIN/        # Windows Recycle Bin folder
 .DS_Store            # macOS folder view settings file
 
 ## ==========================================
-App.config
 *.sqlproj.user
 **/bin/
 **/obj/
