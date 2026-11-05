@@ -131,7 +131,7 @@ namespace SimpleClinic.DataAccess
             return p;
         }
 
-        public static async Task<List<PatientDTO>> GetAllPatientDataAsync(int pageSize = 10,int offset = 0)
+        public static async Task<List<PatientDTO>> GetAllPatientDataAsync(bool? isActive, int pageSize = 10,int offset = 0)
         {
             List<PatientDTO> patientList = new List<PatientDTO>();
 
@@ -140,6 +140,12 @@ namespace SimpleClinic.DataAccess
                 using (SqlCommand cmd = new SqlCommand("usp_Patient_GetAll", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add(new SqlParameter("@IsActive", SqlDbType.Bit)
+                    {
+                        Value = isActive.HasValue ? isActive.Value : DBNull.Value
+                    });
+
                     cmd.Parameters.AddWithValue("@PageSize", pageSize);
                     cmd.Parameters.AddWithValue("@Offset", offset);
 

@@ -145,7 +145,12 @@ namespace SimpleClinic.DataAccess
                 using (SqlCommand cmd = new SqlCommand("usp_Doctor_GetAll", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@IsActive", isActive);
+
+                    cmd.Parameters.Add(new SqlParameter("@IsActive", SqlDbType.Bit)
+                    {
+                        Value = isActive.HasValue ? isActive.Value : DBNull.Value
+                    });
+
                     cmd.Parameters.AddWithValue("@PageSize", pageSize);
                     cmd.Parameters.AddWithValue("@Offset", offset);
 

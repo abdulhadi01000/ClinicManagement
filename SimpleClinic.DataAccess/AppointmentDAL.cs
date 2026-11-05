@@ -144,7 +144,10 @@ namespace SimpleClinic.DataAccess
                 using (SqlCommand cmd = new SqlCommand("usp_Appointment_GetAll", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@Status", status);
+                    
+                    cmd.Parameters.Add(new SqlParameter("@Status", SqlDbType.Int)
+                    {Value = status.HasValue? status.Value : DBNull.Value});
+                    
                     cmd.Parameters.AddWithValue("@PageSize", pageSize);
                     cmd.Parameters.AddWithValue("@Offset", offset);
 
