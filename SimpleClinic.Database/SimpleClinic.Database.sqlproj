@@ -65,6 +65,7 @@
     <Folder Include="StoredProcedures\Specialization" />
     <Folder Include="StoredProcedures\Doctor" />
     <Folder Include="StoredProcedures\Medication" />
+    <Folder Include="StoredProcedures\Appointment" />
     <Folder Include="Views" />
   </ItemGroup>
   <ItemGroup>
@@ -100,6 +101,11 @@
     <Build Include="StoredProcedures\Medication\usp_Medication_Search.sql" />
     <Build Include="StoredProcedures\Medication\usp_Medication_GetByID.sql" />
     <Build Include="StoredProcedures\Medication\usp_Medication_GetAll.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_Add.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_Update.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_Cancel.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_GetByID.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_GetAll.sql" />
     <Build Include="Views\uv_Doctor.sql" />
     <Build Include="Views\uv_Patient.sql" />
   </ItemGroup>
