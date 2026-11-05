@@ -93,3 +93,9 @@ $RECYCLE.BIN/        # Windows Recycle Bin folder
 **/.vs/
 *.csproj.user
 *.jfm
+
+## ==========================================
+#  10. Visual Studio Database Project metadata / cache
+## ==========================================
+*.dbmdl
+*.sqlsettings
