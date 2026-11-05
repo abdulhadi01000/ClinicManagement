@@ -116,21 +116,21 @@ namespace SimpleClinic.DataAccess
                         {
                             //Patient Data
                             int patientIDOrd = reader.GetOrdinal("PatientID");
-                            int pIsActiveOrd = reader.GetOrdinal("IsActive");
+                            int pIsActiveOrd = reader.GetOrdinal("PatientIsActive");
 
                             //Person Data
-                            int personIDOrd = reader.GetOrdinal("PersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("FirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("SecondName");
-                            int pLastNameOrd = reader.GetOrdinal("LastName");
-                            int pNationalNoOrd = reader.GetOrdinal("NationalNo");
-                            int pCountryIDOrd = reader.GetOrdinal("CountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("CountryName");
-                            int pBirthDateOrd = reader.GetOrdinal("BirthDate");
-                            int pGenderOrd = reader.GetOrdinal("Gender");
-                            int pPhoneOrd = reader.GetOrdinal("Phone");
-                            int pEmailOrd = reader.GetOrdinal("Email");
-                            int pAddressOrd = reader.GetOrdinal("Address");
+                            int personIDOrd = reader.GetOrdinal("PatientPersonID");
+                            int pFirstNameOrd = reader.GetOrdinal("PatientFirstName");
+                            int pSecondNameOrd = reader.GetOrdinal("PatientSecondName");
+                            int pLastNameOrd = reader.GetOrdinal("PatientLastName");
+                            int pNationalNoOrd = reader.GetOrdinal("PatientNationalNo");
+                            int pBirthDateOrd = reader.GetOrdinal("PatientBirthDate");
+                            int pGenderOrd = reader.GetOrdinal("PatientGender");
+                            int pPhoneOrd = reader.GetOrdinal("PatientPhone");
+                            int pEmailOrd = reader.GetOrdinal("PatientEmail");
+                            int pAddressOrd = reader.GetOrdinal("PatientAddress");
+                            int pCountryIDOrd = reader.GetOrdinal("PatientCountryID");
+                            int pCountryNameOrd = reader.GetOrdinal("PatientCountryName");
 
                             if (await reader.ReadAsync())
                             {
@@ -187,21 +187,21 @@ namespace SimpleClinic.DataAccess
                         {
                             //Patient Data
                             int patientIDOrd = reader.GetOrdinal("PatientID");
-                            int pIsActiveOrd = reader.GetOrdinal("IsActive");
-                            
+                            int pIsActiveOrd = reader.GetOrdinal("PatientIsActive");
+
                             //Person Data
-                            int personIDOrd = reader.GetOrdinal("PersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("FirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("SecondName");
-                            int pLastNameOrd = reader.GetOrdinal("LastName");
-                            int pNationalNoOrd = reader.GetOrdinal("NationalNo");
-                            int pCountryIDOrd = reader.GetOrdinal("CountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("CountryName");
-                            int pBirthDateOrd = reader.GetOrdinal("BirthDate");
-                            int pGenderOrd = reader.GetOrdinal("Gender");
-                            int pPhoneOrd = reader.GetOrdinal("Phone");
-                            int pEmailOrd = reader.GetOrdinal("Email");
-                            int pAddressOrd = reader.GetOrdinal("Address");
+                            int personIDOrd = reader.GetOrdinal("PatientPersonID");
+                            int pFirstNameOrd = reader.GetOrdinal("PatientFirstName");
+                            int pSecondNameOrd = reader.GetOrdinal("PatientSecondName");
+                            int pLastNameOrd = reader.GetOrdinal("PatientLastName");
+                            int pNationalNoOrd = reader.GetOrdinal("PatientNationalNo");
+                            int pBirthDateOrd = reader.GetOrdinal("PatientBirthDate");
+                            int pGenderOrd = reader.GetOrdinal("PatientGender");
+                            int pPhoneOrd = reader.GetOrdinal("PatientPhone");
+                            int pEmailOrd = reader.GetOrdinal("PatientEmail");
+                            int pAddressOrd = reader.GetOrdinal("PatientAddress");
+                            int pCountryIDOrd = reader.GetOrdinal("PatientCountryID");
+                            int pCountryNameOrd = reader.GetOrdinal("PatientCountryName");
 
                             while (await reader.ReadAsync())
                             {
