@@ -13,10 +13,10 @@ namespace SimpleClinic.DataAccess
 
             using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
             {
-                using (SqlCommand cmd = new SqlCommand(, conn))
+                using (SqlCommand cmd = new SqlCommand("usp_Specialization_GetByID", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue(, SpecializationID);
+                    cmd.Parameters.AddWithValue("@SpecializationID", SpecializationID);
 
                     try
                     {
@@ -52,7 +52,7 @@ namespace SimpleClinic.DataAccess
 
             using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
             {
-                using (SqlCommand cmd = new SqlCommand(, conn))
+                using (SqlCommand cmd = new SqlCommand("usp_Specialization_GetAll", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.AddWithValue("@PageSize", pageSize);
