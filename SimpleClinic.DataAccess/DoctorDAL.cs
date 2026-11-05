@@ -119,61 +119,11 @@ namespace SimpleClinic.DataAccess
                         await conn.OpenAsync();
                         using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                         {
-                            //Doctor Data
-                            int doctorIDOrd = reader.GetOrdinal("DoctorID");
-                            int dIsActiveOrd = reader.GetOrdinal("DoctorIsActive");
-
-                            //Specialization Data
-                            int dSpecializationIDOrd = reader.GetOrdinal("SpecializationID");
-                            int dSpecializationNameOrd = reader.GetOrdinal("SpecializationName");
-
-                            //Person Data
-                            int personIDOrd = reader.GetOrdinal("DoctorPersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("DoctorFirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("DoctorSecondName");
-                            int pLastNameOrd = reader.GetOrdinal("DoctorLastName");
-                            int pNationalNoOrd = reader.GetOrdinal("DoctorNationalNo");
-                            int pBirthDateOrd = reader.GetOrdinal("DoctorBirthDate");
-                            int pGenderOrd = reader.GetOrdinal("DoctorGender");
-                            int pPhoneOrd = reader.GetOrdinal("DoctorPhone");
-                            int pEmailOrd = reader.GetOrdinal("DoctorEmail");
-                            int pAddressOrd = reader.GetOrdinal("DoctorAddress");
-
-                            //Country Data
-                            int pCountryIDOrd = reader.GetOrdinal("DoctorCountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("DoctorCountryName");
+                            var ordinals = GetDoctorOrdinals(reader);
 
                             if (await reader.ReadAsync())
                             {
-                                int countryID = reader.GetInt32(pCountryIDOrd);
-                                int specializationID = reader.GetInt32(dSpecializationIDOrd);
-                                d = new DoctorDTO
-                                {
-                                    DoctorID = reader.GetInt32(doctorIDOrd),
-                                    PersonID = reader.GetInt32(personIDOrd),
-                                    FirstName = reader.GetString(pFirstNameOrd),
-                                    SecondName = reader.GetString(pSecondNameOrd),
-                                    LastName = reader.GetString(pLastNameOrd),
-                                    NationalNo = reader.GetString(pNationalNoOrd),
-                                    CountryID = countryID,
-                                    Country = new CountryDTO
-                                    {
-                                        CountryID = countryID,
-                                        CountryName = reader.GetString(pCountryNameOrd),
-                                    },
-                                    BirthDate = reader.GetDateTime(pBirthDateOrd),
-                                    Gender = (PersonDTO.enGender)reader.GetByte(pGenderOrd),
-                                    Phone = reader.GetString(pPhoneOrd),
-                                    Email = reader.IsDBNull(pEmailOrd) ? null : reader.GetString(pEmailOrd),
-                                    Address = reader.IsDBNull(pAddressOrd) ? null : reader.GetString(pAddressOrd),
-                                    IsActive = reader.GetBoolean(dIsActiveOrd),
-                                    SpecializationID = specializationID,
-                                    Specialization = new SpecializationDTO
-                                    {
-                                        SpecializationID = specializationID,
-                                        SpecializationName = reader.GetString(dSpecializationNameOrd)
-                                    }
-                                };
+                                MapReaderToDoctorDTO(reader, ordinals);
                             }
                         }
                     }
@@ -204,62 +154,11 @@ namespace SimpleClinic.DataAccess
                         await conn.OpenAsync();
                         using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                         {
-                            //Doctor Data
-                            int doctorIDOrd = reader.GetOrdinal("DoctorID");
-                            int dIsActiveOrd = reader.GetOrdinal("DoctorIsActive");
-
-                            //Specialization Data
-                            int dSpecializationIDOrd = reader.GetOrdinal("SpecializationID");
-                            int dSpecializationNameOrd = reader.GetOrdinal("SpecializationName");
-
-                            //Person Data
-                            int personIDOrd = reader.GetOrdinal("DoctorPersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("DoctorFirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("DoctorSecondName");
-                            int pLastNameOrd = reader.GetOrdinal("DoctorLastName");
-                            int pNationalNoOrd = reader.GetOrdinal("DoctorNationalNo");
-                            int pBirthDateOrd = reader.GetOrdinal("DoctorBirthDate");
-                            int pGenderOrd = reader.GetOrdinal("DoctorGender");
-                            int pPhoneOrd = reader.GetOrdinal("DoctorPhone");
-                            int pEmailOrd = reader.GetOrdinal("DoctorEmail");
-                            int pAddressOrd = reader.GetOrdinal("DoctorAddress");
-
-                            //Country Data
-                            int pCountryIDOrd = reader.GetOrdinal("DoctorCountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("DoctorCountryName");
+                            var ordinals = GetDoctorOrdinals(reader);
 
                             while (await reader.ReadAsync())
                             {
-                                int countryID = reader.GetInt32(pCountryIDOrd);
-                                int specializationID = reader.GetInt32(dSpecializationIDOrd);
-
-                                doctorList.Add(new DoctorDTO
-                                {
-                                    DoctorID = reader.GetInt32(doctorIDOrd),
-                                    PersonID = reader.GetInt32(personIDOrd),
-                                    FirstName = reader.GetString(pFirstNameOrd),
-                                    SecondName = reader.GetString(pSecondNameOrd),
-                                    LastName = reader.GetString(pLastNameOrd),
-                                    NationalNo = reader.GetString(pNationalNoOrd),
-                                    CountryID = countryID,
-                                    Country = new CountryDTO
-                                    {
-                                        CountryID = countryID,
-                                        CountryName = reader.GetString(pCountryNameOrd),
-                                    },
-                                    BirthDate = reader.GetDateTime(pBirthDateOrd),
-                                    Gender = (PersonDTO.enGender)reader.GetByte(pGenderOrd),
-                                    Phone = reader.GetString(pPhoneOrd),
-                                    Email = reader.IsDBNull(pEmailOrd) ? null : reader.GetString(pEmailOrd),
-                                    Address = reader.IsDBNull(pAddressOrd) ? null : reader.GetString(pAddressOrd),
-                                    IsActive = reader.GetBoolean(dIsActiveOrd),
-                                    SpecializationID = specializationID,
-                                    Specialization = new SpecializationDTO
-                                    {
-                                        SpecializationID = specializationID,
-                                        SpecializationName = reader.GetString(dSpecializationNameOrd)
-                                    }
-                                });
+                                doctorList.Add(MapReaderToDoctorDTO(reader, ordinals));
                             }
                         }
                     }
@@ -271,5 +170,87 @@ namespace SimpleClinic.DataAccess
             }
             return doctorList;
         }
+
+
+        #region Helper Methods for Mapping & Ordinals
+
+
+        private class DoctorOrdinals
+        {
+            public int DoctorID { get; set; }
+            public int DoctorIsActive { get; set; }
+            public int SpecializationID { get; set; }
+            public int SpecializationName { get; set; }
+            public int DoctorPersonID { get; set; }
+            public int DoctorFirstName { get; set; }
+            public int DoctorSecondName { get; set; }
+            public int DoctorLastName { get; set; }
+            public int DoctorNationalNo { get; set; }
+            public int DoctorBirthDate { get; set; }
+            public int DoctorGender { get; set; }
+            public int DoctorPhone { get; set; }
+            public int DoctorEmail { get; set; }
+            public int DoctorAddress { get; set; }
+            public int DoctorCountryID { get; set; }
+            public int DoctorCountryName { get; set; }
+        }
+
+        private static DoctorOrdinals GetDoctorOrdinals(SqlDataReader reader)
+        {
+            return new DoctorOrdinals
+            {
+                DoctorID = reader.GetOrdinal("DoctorID"),
+                DoctorIsActive = reader.GetOrdinal("DoctorIsActive"),
+                SpecializationID = reader.GetOrdinal("SpecializationID"),
+                SpecializationName = reader.GetOrdinal("SpecializationName"),
+                DoctorPersonID = reader.GetOrdinal("DoctorPersonID"),
+                DoctorFirstName = reader.GetOrdinal("DoctorFirstName"),
+                DoctorSecondName = reader.GetOrdinal("DoctorSecondName"),
+                DoctorLastName = reader.GetOrdinal("DoctorLastName"),
+                DoctorNationalNo = reader.GetOrdinal("DoctorNationalNo"),
+                DoctorBirthDate = reader.GetOrdinal("DoctorBirthDate"),
+                DoctorGender = reader.GetOrdinal("DoctorGender"),
+                DoctorPhone = reader.GetOrdinal("DoctorPhone"),
+                DoctorEmail = reader.GetOrdinal("DoctorEmail"),
+                DoctorAddress = reader.GetOrdinal("DoctorAddress"),
+                DoctorCountryID = reader.GetOrdinal("DoctorCountryID"),
+                DoctorCountryName = reader.GetOrdinal("DoctorCountryName"),
+            };
+        }
+
+        private static DoctorDTO MapReaderToDoctorDTO(SqlDataReader reader, DoctorOrdinals ord)
+        {
+            int docCountryID = reader.GetInt32(ord.DoctorCountryID);
+            int docSpec = reader.GetInt32(ord.SpecializationID);
+
+            return new DoctorDTO 
+            {
+                DoctorID = reader.GetInt32(ord.DoctorID),
+                PersonID = reader.GetInt32(ord.DoctorPersonID),
+                FirstName = reader.GetString(ord.DoctorFirstName),
+                SecondName = reader.GetString(ord.DoctorSecondName),
+                LastName = reader.GetString(ord.DoctorLastName),
+                NationalNo = reader.GetString(ord.DoctorNationalNo),
+                CountryID = docCountryID,
+                Country = new CountryDTO
+                {
+                    CountryID = docCountryID,
+                    CountryName = reader.GetString(ord.DoctorCountryName)
+                },
+                BirthDate = reader.GetDateTime(ord.DoctorBirthDate),
+                Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGender),
+                Phone = reader.GetString(ord.DoctorPhone),
+                Email = reader.IsDBNull(ord.DoctorEmail) ? null : reader.GetString(ord.DoctorEmail),
+                Address = reader.IsDBNull(ord.DoctorAddress) ? null : reader.GetString(ord.DoctorAddress),
+                IsActive = reader.GetBoolean(ord.DoctorIsActive),
+                SpecializationID = docSpec,
+                Specialization = new SpecializationDTO
+                {
+                    SpecializationID = docSpec,
+                    SpecializationName = reader.GetString(ord.SpecializationName)
+                }
+            };
+        }
+        #endregion
     }
 }

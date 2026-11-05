@@ -114,48 +114,11 @@ namespace SimpleClinic.DataAccess
                         await conn.OpenAsync();
                         using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                         {
-                            //Patient Data
-                            int patientIDOrd = reader.GetOrdinal("PatientID");
-                            int pIsActiveOrd = reader.GetOrdinal("PatientIsActive");
-
-                            //Person Data
-                            int personIDOrd = reader.GetOrdinal("PatientPersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("PatientFirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("PatientSecondName");
-                            int pLastNameOrd = reader.GetOrdinal("PatientLastName");
-                            int pNationalNoOrd = reader.GetOrdinal("PatientNationalNo");
-                            int pBirthDateOrd = reader.GetOrdinal("PatientBirthDate");
-                            int pGenderOrd = reader.GetOrdinal("PatientGender");
-                            int pPhoneOrd = reader.GetOrdinal("PatientPhone");
-                            int pEmailOrd = reader.GetOrdinal("PatientEmail");
-                            int pAddressOrd = reader.GetOrdinal("PatientAddress");
-                            int pCountryIDOrd = reader.GetOrdinal("PatientCountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("PatientCountryName");
+                            var ordinals = GetPatientOrdinals(reader);
 
                             if (await reader.ReadAsync())
                             {
-                                int countryID = reader.GetInt32(pCountryIDOrd);
-                                p = new PatientDTO
-                                {
-                                    PatientID = reader.GetInt32(patientIDOrd),
-                                    PersonID = reader.GetInt32(personIDOrd),
-                                    FirstName = reader.GetString(pFirstNameOrd),
-                                    SecondName = reader.GetString(pSecondNameOrd),
-                                    LastName = reader.GetString(pLastNameOrd),
-                                    NationalNo = reader.GetString(pNationalNoOrd),
-                                    CountryID = countryID,
-                                    Country = new CountryDTO
-                                    {
-                                        CountryID = countryID,
-                                        CountryName = reader.GetString(pCountryNameOrd),
-                                    },
-                                    BirthDate = reader.GetDateTime(pBirthDateOrd),
-                                    Gender = (PersonDTO.enGender)reader.GetByte(pGenderOrd),
-                                    Phone = reader.GetString(pPhoneOrd),
-                                    Email = reader.IsDBNull(pEmailOrd) ? null : reader.GetString(pEmailOrd),
-                                    Address = reader.IsDBNull(pAddressOrd) ? null : reader.GetString(pAddressOrd),
-                                    IsActive = reader.GetBoolean(pIsActiveOrd)
-                                };
+                                p = MapReaderToPatientDTO(reader, ordinals);
                             }
                         }
                     }
@@ -185,48 +148,11 @@ namespace SimpleClinic.DataAccess
                         await conn.OpenAsync();
                         using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                         {
-                            //Patient Data
-                            int patientIDOrd = reader.GetOrdinal("PatientID");
-                            int pIsActiveOrd = reader.GetOrdinal("PatientIsActive");
-
-                            //Person Data
-                            int personIDOrd = reader.GetOrdinal("PatientPersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("PatientFirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("PatientSecondName");
-                            int pLastNameOrd = reader.GetOrdinal("PatientLastName");
-                            int pNationalNoOrd = reader.GetOrdinal("PatientNationalNo");
-                            int pBirthDateOrd = reader.GetOrdinal("PatientBirthDate");
-                            int pGenderOrd = reader.GetOrdinal("PatientGender");
-                            int pPhoneOrd = reader.GetOrdinal("PatientPhone");
-                            int pEmailOrd = reader.GetOrdinal("PatientEmail");
-                            int pAddressOrd = reader.GetOrdinal("PatientAddress");
-                            int pCountryIDOrd = reader.GetOrdinal("PatientCountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("PatientCountryName");
+                            var ordinals = GetPatientOrdinals(reader);
 
                             while (await reader.ReadAsync())
                             {
-                                int countryID = reader.GetInt32(pCountryIDOrd);
-                                patientList.Add(new PatientDTO
-                                {
-                                    PatientID = reader.GetInt32(patientIDOrd),
-                                    PersonID = reader.GetInt32(personIDOrd),
-                                    FirstName = reader.GetString(pFirstNameOrd),
-                                    SecondName = reader.GetString(pSecondNameOrd),
-                                    LastName = reader.GetString(pLastNameOrd),
-                                    NationalNo = reader.GetString(pNationalNoOrd),
-                                    CountryID = countryID,
-                                    Country = new CountryDTO
-                                    {
-                                        CountryID = countryID,
-                                        CountryName = reader.GetString(pCountryNameOrd),
-                                    },
-                                    BirthDate = reader.GetDateTime(pBirthDateOrd),
-                                    Gender = (PersonDTO.enGender)reader.GetByte(pGenderOrd),
-                                    Phone = reader.GetString(pPhoneOrd),
-                                    Email = reader.IsDBNull(pEmailOrd) ? null : reader.GetString(pEmailOrd),
-                                    Address = reader.IsDBNull(pAddressOrd) ? null : reader.GetString(pAddressOrd),
-                                    IsActive = reader.GetBoolean(pIsActiveOrd)
-                                });
+                                patientList.Add(MapReaderToPatientDTO(reader, ordinals));
                             }
                         }
                     }
@@ -239,5 +165,74 @@ namespace SimpleClinic.DataAccess
             }
             return patientList;
         }
+
+        #region Helper Methods for Mapping & Ordinals
+
+        private class PatientOrdinals
+        {
+            public int PatientID { get; set; }
+            public int PatientIsActive { get; set; }
+            public int PatientPersonID { get; set; }
+            public int PatientFirstName { get; set; }
+            public int PatientSecondName { get; set; }
+            public int PatientLastName { get; set; }
+            public int PatientNationalNo { get; set; }
+            public int PatientBirthDate { get; set; }
+            public int PatientGender { get; set; }
+            public int PatientPhone { get; set; }
+            public int PatientEmail { get; set; }
+            public int PatientAddress { get; set; }
+            public int PatientCountryID { get; set; }
+            public int PatientCountryName { get; set; }
+        }
+
+        private static PatientOrdinals GetPatientOrdinals(SqlDataReader reader)
+        {
+            return new PatientOrdinals
+            {
+                PatientID = reader.GetOrdinal("PatientID"),
+                PatientIsActive = reader.GetOrdinal("PatientIsActive"),
+                PatientPersonID = reader.GetOrdinal("PatientPersonID"),
+                PatientFirstName = reader.GetOrdinal("PatientFirstName"),
+                PatientSecondName = reader.GetOrdinal("PatientSecondName"),
+                PatientLastName = reader.GetOrdinal("PatientLastName"),
+                PatientNationalNo = reader.GetOrdinal("PatientNationalNo"),
+                PatientBirthDate = reader.GetOrdinal("PatientBirthDate"),
+                PatientGender = reader.GetOrdinal("PatientGender"),
+                PatientPhone = reader.GetOrdinal("PatientPhone"),
+                PatientEmail = reader.GetOrdinal("PatientEmail"),
+                PatientAddress = reader.GetOrdinal("PatientAddress"),
+                PatientCountryID = reader.GetOrdinal("PatientCountryID"),
+                PatientCountryName = reader.GetOrdinal("PatientCountryName")
+            };
+        }
+
+        private static PatientDTO MapReaderToPatientDTO(SqlDataReader reader, PatientOrdinals ord)
+        {
+            int patCountryID = reader.GetInt32(ord.PatientCountryID);
+
+            return new PatientDTO
+            {
+                PatientID = reader.GetInt32(ord.PatientID),
+                PersonID = reader.GetInt32(ord.PatientPersonID),
+                FirstName = reader.GetString(ord.PatientFirstName),
+                SecondName = reader.GetString(ord.PatientSecondName),
+                LastName = reader.GetString(ord.PatientLastName),
+                NationalNo = reader.GetString(ord.PatientNationalNo),
+                CountryID = patCountryID,
+                Country = new CountryDTO
+                {
+                    CountryID = patCountryID,
+                    CountryName = reader.GetString(ord.PatientCountryName)
+                },
+                BirthDate = reader.GetDateTime(ord.PatientBirthDate),
+                Gender = (PersonDTO.enGender)reader.GetByte(ord.PatientGender),
+                Phone = reader.GetString(ord.PatientPhone),
+                Email = reader.IsDBNull(ord.PatientEmail) ? null : reader.GetString(ord.PatientEmail),
+                Address = reader.IsDBNull(ord.PatientAddress) ? null : reader.GetString(ord.PatientAddress),
+                IsActive = reader.GetBoolean(ord.PatientIsActive)
+            };
+        }
+        #endregion
     }
 }
