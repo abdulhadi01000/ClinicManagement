@@ -4,15 +4,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-	SELECT TOP 1
-		md.MedicalRecordID,
-		md.AppointmentID,
-		md.Description,
-		md.Diagnosis,
-		md.Notes,
-		va.*
-	FROM MedicalRecord md INNER JOIN uv_Appointment va 
-	on md.AppointmentID = va.AppointmentID
+	SELECT TOP 1 *
+	FROM uv_MedicalRecord
 	WHERE MedicalRecordID = @MedicalRecordID
 
 END
