@@ -7,7 +7,7 @@ using System.Net;
 
 namespace SimpleClinic.DataAccess
 {
-    internal class DoctorDAL
+    public static class DoctorDAL
     {
         public static async Task<int> AddDoctorAsync(DoctorDTO d)
         {

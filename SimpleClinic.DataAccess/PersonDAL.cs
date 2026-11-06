@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Data;
 using Microsoft.Data.SqlClient;
-using PersonDTO = SimpleClinic.DTO.PersonDTO;
-using CountryDTO = SimpleClinic.DTO.CountryDTO;
+using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
