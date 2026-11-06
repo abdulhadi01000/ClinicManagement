@@ -123,6 +123,9 @@
     <Build Include="StoredProcedures\Payment\usp_Payment_GetByID.sql" />
     <Build Include="StoredProcedures\Payment\usp_Payment_GetAll.sql" />
     <Build Include="Views\uv_Appointment.sql" />
+    <Build Include="Views\uv_MedicalRecord.sql" />
+    <Build Include="Views\uv_Medication.sql" />
+    <Build Include="Views\uv_Prescription.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />
