@@ -70,6 +70,7 @@
     <Folder Include="StoredProcedures\PaymentMethod" />
     <Folder Include="StoredProcedures\MedicalRecord" />
     <Folder Include="StoredProcedures\Payment" />
+    <Folder Include="StoredProcedures\Prescription" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="Tables\Person.sql" />
@@ -123,6 +124,10 @@
     <Build Include="StoredProcedures\Payment\usp_Payment_GetByID.sql" />
     <Build Include="StoredProcedures\Payment\usp_Payment_GetAll.sql" />
     <Build Include="Views\uv_Appointment.sql" />
+    <Build Include="StoredProcedures\Prescription\usp_Prescriptions_Add.sql" />
+    <Build Include="StoredProcedures\Prescription\usp_Prescriptions_Update.sql" />
+    <Build Include="StoredProcedures\Prescription\usp_Prescriptions_GetByID.sql" />
+    <Build Include="StoredProcedures\Prescription\usp_Prescriptions_GetAll.sql" />
     <Build Include="Views\uv_MedicalRecord.sql" />
     <Build Include="Views\uv_Medication.sql" />
     <Build Include="Views\uv_Prescription.sql" />
