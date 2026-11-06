@@ -5,16 +5,8 @@ AS
 BEGIN 
     SET NOCOUNT ON;
 
-    SELECT 
-        MedicationID,
-        MedicationName,
-        Category,
-        DosageForm,
-        Strength,
-        Manufacturer,
-        Indication,
-        Classification 
-    FROM Medication 
+    SELECT *
+    FROM uv_Medication
     ORDER BY MedicationID
     OFFSET @Offset ROWS
     FETCH NEXT @PageSize ROWS ONLY;

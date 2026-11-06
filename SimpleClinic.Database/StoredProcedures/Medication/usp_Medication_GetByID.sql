@@ -4,15 +4,7 @@ AS
 BEGIN 
     SET NOCOUNT ON;
 
-    SELECT TOP 1
-        MedicationID,
-        MedicationName,
-        Category,
-        DosageForm,
-        Strength,
-        Manufacturer,
-        Indication,
-        Classification 
-    FROM Medication 
+    SELECT TOP 1 *
+    FROM uv_Medication
     WHERE MedicationID = @MedicationID;
 END

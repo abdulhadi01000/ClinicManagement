@@ -12,16 +12,8 @@ AS
 BEGIN 
     SET NOCOUNT ON;
 
-    SELECT 
-        MedicationID,
-        MedicationName,
-        Category,
-        DosageForm,
-        Strength,
-        Manufacturer,
-        Indication,
-        Classification 
-    FROM Medication 
+    SELECT *
+    FROM uv_Medication
     WHERE 
         (@MedicationName IS NULL OR MedicationName LIKE @MedicationName + '%') AND
         (@Category       IS NULL OR Category       LIKE @Category       + '%') AND
