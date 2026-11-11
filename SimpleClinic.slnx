@@ -1,4 +1,10 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Packages.props" />
+    <File Path="NuGet.Config" />
+    <File Path="README.md" />
+  </Folder>
   <Project Path="SimpleClinic.BusinessLogic/SimpleClinic.BusinessLogic.csproj" />
   <Project Path="SimpleClinic.DataAccess/SimpleClinic.DataAccess.csproj" />
   <Project Path="SimpleClinic.Database/SimpleClinic.Database.sqlproj" Id="90d38e14-2c73-4b3b-a693-64c2f8ed246c">
