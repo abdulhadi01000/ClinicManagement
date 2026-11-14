@@ -1,0 +1,11 @@
+﻿CREATE PROCEDURE [dbo].[usp_Person_ExistsByID]
+	@PersonID INT
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF EXISTS(SELECT 1 FROM Person WHERE PersonID = @PersonID)
+		SELECT CAST (1 AS BIT);
+	ELSE
+		SELECT CAST (0 AS BIT);
+END

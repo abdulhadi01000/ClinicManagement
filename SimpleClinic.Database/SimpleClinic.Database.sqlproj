@@ -131,6 +131,8 @@
     <Build Include="Views\uv_MedicalRecord.sql" />
     <Build Include="Views\uv_Medication.sql" />
     <Build Include="Views\uv_Prescription.sql" />
+    <Build Include="StoredProcedures\Person\usp_Person_ExistsByID.sql" />
+    <Build Include="StoredProcedures\Person\usp_Person_ExistsByNationalNo.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />

@@ -115,6 +115,41 @@ namespace SimpleClinic.DataAccess
             return rowAffected > 0;
         }
 
+        public static async Task<bool> IsPersonExistByIDAsync(int personID)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand("usp_Person_ExistsByID", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@PersonID", personID);
+
+                    await conn.OpenAsync();
+                    object? result = await cmd.ExecuteScalarAsync();
+
+                    return result != null && Convert.ToBoolean(result);
+                }
+            }
+        }
+
+        public static async Task<bool> IsPersonExistByNationalNoAsync(string nationalNo, int? excludePersonID = null)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand("usp_Person_ExistsByNationalNo", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@NationalNo", nationalNo);
+                    cmd.Parameters.AddWithValue("@ExcludePersonID", (object?)excludePersonID ?? DBNull.Value);
+
+                    await conn.OpenAsync();
+                    object? result = await cmd.ExecuteScalarAsync();
+
+                    return result != null && Convert.ToBoolean(result);
+                }
+            }
+        }
+
         public static async Task<PersonDTO?> GetPersonDataByIDAsync(int personID)
         {
             PersonDTO? p = null;

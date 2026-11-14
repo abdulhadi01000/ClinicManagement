@@ -8,5 +8,7 @@ namespace SimpleClinic.BusinessLogic.Interfaces
         Task<int?> AddAsync(PersonDTO personDTO);
         Task<bool> UpdateAsync(PersonDTO personDTO);
         Task<bool> DeleteAsync(int personID);
+        Task<bool> ExistsByIDAsync(int personID);
+        Task<bool> ExistsByNationalNoAsync(string nationalNo, int? excludePersonID = null);
     }
 }
