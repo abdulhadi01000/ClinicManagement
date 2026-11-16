@@ -1,5 +1,4 @@
-﻿using System;
-namespace SimpleClinic.DTO
+﻿namespace SimpleClinic.DTO
 {
     public class PaymentMethodDTO
     {
