@@ -1,0 +1,9 @@
+﻿global using System;
+global using System.IO;
+global using System.Data;
+global using System.Net;
+global using System.Linq;
+global using System.Net.Http;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using System.Collections.Generic;
