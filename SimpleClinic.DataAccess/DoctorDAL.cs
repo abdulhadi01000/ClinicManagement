@@ -1,9 +1,5 @@
 ﻿using Microsoft.Data.SqlClient;
 using SimpleClinic.DTO;
-using System;
-using System.Data;
-using System.Diagnostics.Metrics;
-using System.Net;
 
 namespace SimpleClinic.DataAccess
 {

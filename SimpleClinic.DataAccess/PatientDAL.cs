@@ -1,6 +1,4 @@
 ﻿using Microsoft.Data.SqlClient;
-using System;
-using System.Data;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
