@@ -1,4 +1,4 @@
-﻿CREATE PROCEDURE [dbo].[usp_Appointment_GetAll]
+﻿CREATE PROCEDURE [dbo].[usp_Appointment_GetFiltered]
 	@Status INT = NULL,
     @PageSize INT = 10,
     @Offset INT = 0

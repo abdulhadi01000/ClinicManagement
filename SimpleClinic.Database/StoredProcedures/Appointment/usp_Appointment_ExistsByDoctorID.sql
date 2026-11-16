@@ -1,0 +1,11 @@
+﻿CREATE PROCEDURE [dbo].[usp_Appointment_ExistsByDoctorID]
+	@DoctorID INT
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	If EXISTS (SELECT 1 FROM Appointment WHERE DoctorID = @DoctorID)
+		SELECT CAST (1 AS BIT);
+	ELSE
+		SELECT CAST (0 AS BIT);
+END
