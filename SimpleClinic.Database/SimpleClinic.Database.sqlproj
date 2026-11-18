@@ -135,6 +135,9 @@
     <Build Include="StoredProcedures\Person\usp_Person_ExistsByNationalNo.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_ExistsByID.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_ExistsByFilter.sql" />
+    <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_GetByAppointmentID.sql" />
+    <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByAppointmentID.sql" />
+    <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByID.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />
