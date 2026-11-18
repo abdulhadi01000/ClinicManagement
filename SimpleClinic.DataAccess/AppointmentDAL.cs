@@ -121,7 +121,7 @@ namespace SimpleClinic.DataAccess
                             var ordinals = GetAppointmentOrdinals(reader);
                             if (await reader.ReadAsync())
                             {
-                                MapReaderToAppointmentDTO(reader, ordinals);
+                                a = MapReaderToAppointmentDTO(reader, ordinals);
                             }
                         }
                     }
@@ -134,21 +134,26 @@ namespace SimpleClinic.DataAccess
             return a;
         }
 
-        public static async Task<List<AppointmentDTO>> GetAllAppointmentDataAsync(int? status, int pageSize = 10, int offset = 0)
+        public static async Task<List<AppointmentDTO>> GetFilteredAppointmentDataAsync(
+            int? doctorID,
+            int? patientID,
+            int? status, 
+            int pageSize = 10,
+            int offset = 0)
         {
             List<AppointmentDTO> appointmentList = new List<AppointmentDTO>();
 
             using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Appointment_GetAll", conn))
+                using (SqlCommand cmd = new SqlCommand("usp_Appointment_GetFiltered", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    
-                    cmd.Parameters.Add(new SqlParameter("@Status", SqlDbType.Int)
-                    {Value = status.HasValue? status.Value : DBNull.Value});
-                    
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+
+                    cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = (object?)doctorID ?? DBNull.Value;
+                    cmd.Parameters.Add("@PatientID", SqlDbType.Int).Value = (object?)patientID ?? DBNull.Value;
+                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (object?)status ?? DBNull.Value;
+                    cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+                    cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
                     try
                     {
@@ -169,6 +174,40 @@ namespace SimpleClinic.DataAccess
                 }
             }
             return appointmentList;
+        }
+
+        public static async Task<bool> IsAppointmentExistByIDAsync(int appointmentID)
+        {
+            using(SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using(SqlCommand cmd = new SqlCommand("usp_Appointment_ExistsByID",conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@AppointmentID", appointmentID);
+
+                await conn.OpenAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+
+                return result != null && result != DBNull.Value && Convert.ToBoolean(result);
+            }
+        }
+
+        public static async Task<bool> IsAppointmentExistByFilterAsync(int? doctorID, int? patientID)
+        {
+            if (doctorID is null && patientID is null)
+                return false;
+
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_Appointment_ExistsByFilter", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = (object?)doctorID ?? DBNull.Value;
+                cmd.Parameters.Add("@PatientID", SqlDbType.Int).Value = (object?)patientID ?? DBNull.Value;
+
+                await conn.OpenAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+
+                return result != null && result != DBNull.Value && Convert.ToBoolean(result);
+            }
         }
 
         #region Helper Methods for Mapping & Ordinals
