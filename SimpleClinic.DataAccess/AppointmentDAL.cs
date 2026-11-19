@@ -16,10 +16,10 @@ namespace SimpleClinic.DataAccess
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.AddWithValue("@PatientID", a.PatientID);
-                    cmd.Parameters.AddWithValue("@DoctorID", a.DoctorID);
-                    cmd.Parameters.AddWithValue("@Status", a.Status);
-                    cmd.Parameters.AddWithValue("@AppointmentDateTime", a.AppointmentDateTime);
+                    cmd.Parameters.Add("@PatientID", SqlDbType.Int).Value = a.PatientID;
+                    cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = a.DoctorID;
+                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)a.Status;
+                    cmd.Parameters.Add("@AppointmentDateTime", SqlDbType.DateTime).Value = a.AppointmentDateTime;
 
                     SqlParameter outID = new SqlParameter("@NewAppointmentID", SqlDbType.Int)
                     {
@@ -56,11 +56,11 @@ namespace SimpleClinic.DataAccess
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.AddWithValue("@AppointmentID", a.AppointmentID);
-                    cmd.Parameters.AddWithValue("@PatientID", a.PatientID);
-                    cmd.Parameters.AddWithValue("@DoctorID", a.DoctorID);
-                    cmd.Parameters.AddWithValue("@Status", a.Status);
-                    cmd.Parameters.AddWithValue("@AppointmentDateTime", a.AppointmentDateTime);
+                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = a.AppointmentID;
+                    cmd.Parameters.Add("@PatientID", SqlDbType.Int).Value = a.PatientID;
+                    cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = a.DoctorID;
+                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)a.Status;
+                    cmd.Parameters.Add("@AppointmentDateTime", SqlDbType.DateTime).Value = a.AppointmentDateTime;
 
                     try
                     {

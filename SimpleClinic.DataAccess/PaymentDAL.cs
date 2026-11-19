@@ -15,12 +15,12 @@ namespace SimpleClinic.DataAccess
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.AddWithValue("@AppointmentID", payment.AppointmentID);
-                    cmd.Parameters.AddWithValue("@PaymentDate", payment.PaymentDate);
-                    cmd.Parameters.AddWithValue("@PaymentMethodID", payment.PaymentMethodID);
-                    cmd.Parameters.AddWithValue("@AmountPaid", payment.AmountPaid);
-                    cmd.Parameters.AddWithValue("@Status", (int)payment.Status);
-                    cmd.Parameters.AddWithValue("@Notes", (object?)payment.Notes ?? DBNull.Value);
+                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = payment.AppointmentID;
+                    cmd.Parameters.Add("@PaymentDate", SqlDbType.DateTime).Value = payment.PaymentDate;
+                    cmd.Parameters.Add("@PaymentMethodID", SqlDbType.Int).Value = payment.PaymentMethodID;
+                    cmd.Parameters.Add("@AmountPaid", SqlDbType.Money).Value = payment.AmountPaid;
+                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)payment.Status;
+                    cmd.Parameters.Add("@Notes", SqlDbType.NVarChar).Value = (object?)payment.Notes ?? DBNull.Value;
 
                     SqlParameter outID = new SqlParameter("@NewPaymentID", SqlDbType.Int)
                     {
@@ -50,13 +50,14 @@ namespace SimpleClinic.DataAccess
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.AddWithValue("@PaymentID", payment.PaymentID);
-                    cmd.Parameters.AddWithValue("@AppointmentID", payment.AppointmentID);
-                    cmd.Parameters.AddWithValue("@PaymentDate", payment.PaymentDate);
-                    cmd.Parameters.AddWithValue("@PaymentMethodID", payment.PaymentMethodID);
-                    cmd.Parameters.AddWithValue("@AmountPaid", payment.AmountPaid);
-                    cmd.Parameters.AddWithValue("@Status", (int)payment.Status);
-                    cmd.Parameters.AddWithValue("@Notes", (object?)payment.Notes ?? DBNull.Value);
+                    cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = payment.PaymentID;
+                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = payment.AppointmentID;
+                    cmd.Parameters.Add("@PaymentDate", SqlDbType.DateTime).Value = payment.PaymentDate;
+                    cmd.Parameters.Add("@PaymentMethodID", SqlDbType.Int).Value = payment.PaymentMethodID;
+                    cmd.Parameters.Add("@AmountPaid", SqlDbType.Money).Value = payment.AmountPaid;
+                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)payment.Status;
+                    cmd.Parameters.Add("@Notes", SqlDbType.NVarChar).Value = (object?)payment.Notes ?? DBNull.Value;
+
 
                     await conn.OpenAsync();
                     rowsAffected = await cmd.ExecuteNonQueryAsync();
