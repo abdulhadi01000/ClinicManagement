@@ -6,7 +6,6 @@ namespace SimpleClinic.BusinessLogic.Interfaces
     {
         Task<int?> AddAsync(PaymentDTO payment);
         Task<bool> UpdateAsync(PaymentDTO payment);
-        Task<bool> DeleteAsync(int paymentID);
         Task<PaymentDTO?> GetByIDAsync(int paymentID);
         Task<List<PaymentDTO>> GetAllAsync(int pageSize, int offset);
     }

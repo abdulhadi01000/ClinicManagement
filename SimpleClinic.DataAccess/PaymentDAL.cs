@@ -63,24 +63,6 @@ namespace SimpleClinic.DataAccess
             return rowsAffected > 0;
         }
 
-        public static async Task<bool> DeletePaymentAsync(int paymentID)
-        {
-            int rowsAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
-            {
-                using (SqlCommand cmd = new SqlCommand("usp_Payment_Delete", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PaymentID", paymentID);
-
-                    await conn.OpenAsync();
-                    rowsAffected = await cmd.ExecuteNonQueryAsync();
-                }
-            }
-            return rowsAffected > 0;
-        }
-
         public static async Task<PaymentDTO?> GetPaymentByIDAsync(int paymentID)
         {
             PaymentDTO? payment = null;
