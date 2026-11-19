@@ -107,7 +107,6 @@
     <Build Include="StoredProcedures\Medication\usp_Medication_GetAll.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_Add.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_Update.sql" />
-    <Build Include="StoredProcedures\Appointment\usp_Appointment_Cancel.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_GetByID.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_GetFiltered.sql" />
     <Build Include="Views\uv_Doctor.sql" />
@@ -138,6 +137,7 @@
     <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_GetByAppointmentID.sql" />
     <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByAppointmentID.sql" />
     <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByID.sql" />
+    <Build Include="StoredProcedures\Appointment\usp_Appointment_UpdateStatus.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />

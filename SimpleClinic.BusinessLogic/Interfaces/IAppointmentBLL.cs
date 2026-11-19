@@ -6,7 +6,16 @@ namespace SimpleClinic.BusinessLogic.Interfaces
     {
         Task<int?> AddAsync(AppointmentDTO appointment);
         Task<bool> UpdateAsync(AppointmentDTO appointment);
+
+        Task<bool> UpdateStatusAsync(int appointmentID, AppointmentDTO.enStatus newStatus);
+        Task<bool> ConfirmAsync(int appointmentID);
         Task<bool> CancelAsync(int appointmentID);
+        Task<bool> CompleteAsync(int appointmentID);
+        Task<bool> MarkAsNoShowAsync(int appointmentID);
+        Task<bool> RescheduleAsync(int appointmentID, DateTime newDateTime);
+
+        bool CanTransitionTo(AppointmentDTO appointment, AppointmentDTO.enStatus newStatus, out string? reason);
+        IReadOnlyList<AppointmentDTO.enStatus> GetAllowedNextStatuses(AppointmentDTO appointment);
 
         Task<AppointmentDTO?> GetByIDAsync(int appointmentID);
         Task<List<AppointmentDTO>> GetAllAsync(AppointmentDTO.enStatus? status = null, int pageSize = 10, int offset = 0);

@@ -76,30 +76,20 @@ namespace SimpleClinic.DataAccess
             return rowAffected > 0;
         }
 
-        public static async Task<bool> CancelAppointmentAsync(int appointmentID)
+        public static async Task<bool> UpdateAppointmentStatusAsync(int appointmentID, int status)
         {
-            int rowAffected = 0;
-
             using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_Appointment_UpdateStatus", conn))
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Appointment_Cancel", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = appointmentID;
+                cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)status;
 
-                    cmd.Parameters.AddWithValue("@AppointmentID", appointmentID);
+                await conn.OpenAsync();
+                int rowAffected = await cmd.ExecuteNonQueryAsync();
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        rowAffected = await cmd.ExecuteNonQueryAsync();
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+                return rowAffected > 0;
             }
-            return rowAffected > 0;
         }
 
         public static async Task<AppointmentDTO?> GetAppointmentDataByIDAsync(int appointmentID)
