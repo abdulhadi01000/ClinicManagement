@@ -19,6 +19,7 @@ namespace SimpleClinic.DataAccess
                     cmd.Parameters.AddWithValue("@PaymentDate", payment.PaymentDate);
                     cmd.Parameters.AddWithValue("@PaymentMethodID", payment.PaymentMethodID);
                     cmd.Parameters.AddWithValue("@AmountPaid", payment.AmountPaid);
+                    cmd.Parameters.AddWithValue("@Status", (int)payment.Status);
                     cmd.Parameters.AddWithValue("@Notes", (object?)payment.Notes ?? DBNull.Value);
 
                     SqlParameter outID = new SqlParameter("@NewPaymentID", SqlDbType.Int)
@@ -54,6 +55,7 @@ namespace SimpleClinic.DataAccess
                     cmd.Parameters.AddWithValue("@PaymentDate", payment.PaymentDate);
                     cmd.Parameters.AddWithValue("@PaymentMethodID", payment.PaymentMethodID);
                     cmd.Parameters.AddWithValue("@AmountPaid", payment.AmountPaid);
+                    cmd.Parameters.AddWithValue("@Status", (int)payment.Status);
                     cmd.Parameters.AddWithValue("@Notes", (object?)payment.Notes ?? DBNull.Value);
 
                     await conn.OpenAsync();
@@ -125,6 +127,7 @@ namespace SimpleClinic.DataAccess
             public int PaymentDate { get; set; }
             public int AmountPaid { get; set; }
             public int Notes { get; set; }
+            public int PaymentStatus { get; set; }
 
             // Payment Method
             public int PaymentMethodID { get; set; }
@@ -178,12 +181,13 @@ namespace SimpleClinic.DataAccess
                 PaymentDate = reader.GetOrdinal("PaymentDate"),
                 AmountPaid = reader.GetOrdinal("AmountPaid"),
                 Notes = reader.GetOrdinal("Notes"),
+                PaymentStatus = reader.GetOrdinal("PaymentStatus"),
 
                 PaymentMethodID = reader.GetOrdinal("PaymentMethodID"),
-                MethodName = reader.GetOrdinal("MethodName"),
+                MethodName = reader.GetOrdinal("PaymentMethodName"),
 
                 AppointmentID = reader.GetOrdinal("AppointmentID"),
-                AppointmentStatus = reader.GetOrdinal("Status"),
+                AppointmentStatus = reader.GetOrdinal("AppointmentStatus"),
                 AppointmentDateTime = reader.GetOrdinal("AppointmentDateTime"),
 
                 DoctorID = reader.GetOrdinal("DoctorID"),
@@ -239,7 +243,7 @@ namespace SimpleClinic.DataAccess
                 PaymentDate = reader.GetDateTime(ord.PaymentDate),
                 AmountPaid = reader.GetDecimal(ord.AmountPaid),
                 Notes = reader.IsDBNull(ord.Notes) ? null : reader.GetString(ord.Notes),
-
+                Status = (PaymentDTO.enStatus)reader.GetInt32(ord.PaymentStatus),
                 PaymentMethod = new PaymentMethodDTO
                 {
                     PaymentMethodID = paymentMethodID,
