@@ -137,6 +137,7 @@
     <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByAppointmentID.sql" />
     <Build Include="StoredProcedures\MedicalRecord\usp_MedicalRecord_ExistsByID.sql" />
     <Build Include="StoredProcedures\Appointment\usp_Appointment_UpdateStatus.sql" />
+    <Build Include="Views\uv_Payment.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />
