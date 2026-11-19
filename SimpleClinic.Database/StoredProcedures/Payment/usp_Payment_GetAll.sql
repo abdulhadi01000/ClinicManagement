@@ -3,18 +3,11 @@
 	@Offset INT = 0
 AS
 BEGIN
-	SELECT
-	p.PaymentID,
-	p.AppointmentID,
-	p.PaymentDate,
-	p.PaymentMethodID,
-	p.AmountPaid,
-	p.Notes,
-	a.*
-
-	FROM Payment p
-	INNER JOIN uv_Appointment a on a.AppointmentID = p.AppointmentID
-	ORDER BY P.PaymentID
+	SET NOCOUNT ON;
+	
+	SELECT *
+	FROM uv_Payment P
+	ORDER BY P.PaymentID DESC
 	OFFSET @Offset ROWS
 	FETCH NEXT @PageSize ROWS ONLY;
 

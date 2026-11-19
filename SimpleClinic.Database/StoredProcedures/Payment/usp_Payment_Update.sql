@@ -4,6 +4,7 @@
 	@PaymentDate DATETIME,
 	@PaymentMethodID INT,
 	@AmountPaid MONEY,
+	@Status INT,
 	@Notes NVARCHAR(200)
 AS
 BEGIN
@@ -15,6 +16,7 @@ BEGIN
 	PaymentDate		= @PaymentDate,
 	PaymentMethodID = @PaymentMethodID,
 	AmountPaid 		= @AmountPaid,
+	Status			= @Status,
 	Notes 			= @Notes
 
 	WHERE PaymentID = @PaymentID 

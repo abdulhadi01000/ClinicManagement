@@ -3,6 +3,7 @@
 	@PaymentDate DATETIME,
 	@PaymentMethodID INT,
 	@AmountPaid MONEY,
+	@Status INT,
 	@Notes NVARCHAR(200),
 	@NewPaymentID INT OUTPUT
 
@@ -15,6 +16,7 @@ BEGIN
 	PaymentDate,
 	PaymentMethodID,
 	AmountPaid,
+	Status,
 	Notes
 	)
 	VALUES
@@ -23,6 +25,7 @@ BEGIN
 	@PaymentDate,
 	@PaymentMethodID,
 	@AmountPaid,
+	@Status,
 	@Notes
 	)
 	SET @NewPaymentID = SCOPE_IDENTITY();
