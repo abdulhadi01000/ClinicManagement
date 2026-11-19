@@ -70,21 +70,74 @@ namespace SimpleClinic.DataAccess
                 using (SqlCommand cmd = new SqlCommand("usp_MedicalRecord_GetByID", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@MedicalRecordID", medicalRecordID);
+                    cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = medicalRecordID;
 
                     await conn.OpenAsync();
                     using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                     {
-                        var ordinals = GetMedicalRecordOrdinals(reader);
-
                         if (await reader.ReadAsync())
                         {
+                            var ordinals = GetMedicalRecordOrdinals(reader);
                             record = MapReaderToMedicalRecordDTO(reader, ordinals);
                         }
                     }
                 }
             }
             return record;
+        }
+
+        public static async Task<MedicalRecordDTO?> GetMedicalRecordByAppointmentIDAsync(int appointmentID)
+        {
+            MedicalRecordDTO? record = null;
+
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand("usp_MedicalRecord_GetByAppointmentID", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = appointmentID;
+                    await conn.OpenAsync();
+                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            var ordinals = GetMedicalRecordOrdinals(reader);
+                            record = MapReaderToMedicalRecordDTO(reader, ordinals);
+                        }
+                    }
+                }
+            }
+            return record;
+        }
+
+        public static async Task<bool> IsMedicalRecordExistByIDAsync(int medicalRecordID)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_MedicalRecord_ExistsByID", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = medicalRecordID;
+
+                await conn.OpenAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+
+                return result != null && result != DBNull.Value && Convert.ToBoolean(result);
+            }
+        }
+
+        public static async Task<bool> IsMedicalRecordExistByAppointmentIDAsync(int appointmentID)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_MedicalRecord_ExistsByAppointmentID", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = appointmentID;
+
+                await conn.OpenAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+
+                return result != null && result != DBNull.Value && Convert.ToBoolean(result);
+            }
         }
 
         public static async Task<List<MedicalRecordDTO>> GetAllMedicalRecordsAsync(int pageSize = 10, int offset = 0)
