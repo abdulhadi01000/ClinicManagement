@@ -80,10 +80,9 @@ namespace SimpleClinic.DataAccess
                     await conn.OpenAsync();
                     using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                     {
-                        var ordinals = GetPaymentOrdinals(reader);
-
                         if (await reader.ReadAsync())
                         {
+                            var ordinals = GetPaymentOrdinals(reader);
                             payment = MapReaderToPaymentDTO(reader, ordinals);
                         }
                     }
@@ -107,6 +106,9 @@ namespace SimpleClinic.DataAccess
                     await conn.OpenAsync();
                     using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                     {
+                        if (!reader.HasRows)
+                            return new List<PaymentDTO>();
+
                         var ordinals = GetPaymentOrdinals(reader);
 
                         while (await reader.ReadAsync())
@@ -117,6 +119,22 @@ namespace SimpleClinic.DataAccess
                 }
             }
             return paymentList;
+        }
+
+        public static async Task<bool> UpdatePaymentStatusAsync(int paymentID, int status)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_Payment_UpdateStatus", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = paymentID;
+                cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)status;
+
+                await conn.OpenAsync();
+                int rowAffected = await cmd.ExecuteNonQueryAsync();
+
+                return rowAffected > 0;
+            }
         }
 
         #region Helper Methods for Mapping & Ordinals
