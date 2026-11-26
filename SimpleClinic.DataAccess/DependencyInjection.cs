@@ -12,7 +12,7 @@ namespace SimpleClinic.DataAccess
             // Lookup & Reference Data
             services.AddScoped<ICountryDAL>(_ => new CountryDAL(connectionString));
             services.AddScoped<ISpecializationDAL>(_ => new SpecializationDAL(connectionString));
-            // services.AddScoped<IPaymentMethodDAL>(_ => new PaymentMethodDAL(connectionString));
+            services.AddScoped<IPaymentMethodDAL>(_ => new PaymentMethodDAL(connectionString));
             // services.AddScoped<IMedicationDAL>(_ => new MedicationDAL(connectionString));
 
             // Core Entities
