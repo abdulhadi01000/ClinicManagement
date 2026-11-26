@@ -1,214 +1,193 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class PersonDAL
+    internal class PersonDAL(string? connectionString = null) : IPersonDAL
     {
-        public static async Task<int> AddPersonAsync(PersonDTO p)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+
+        public async Task<PersonDTO?> GetByIDAsync(int personID, CancellationToken cancellationToken = default)
         {
-            int newPersonID = -1;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_Add", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PersonID", SqlDbType.Int).Value = personID;
 
-                    cmd.Parameters.AddWithValue("@FirstName", p.FirstName);
-                    cmd.Parameters.AddWithValue("@SecondName", p.SecondName);
-                    cmd.Parameters.AddWithValue("@LastName", p.LastName);
-                    cmd.Parameters.AddWithValue("@NationalNo", p.NationalNo);
-                    cmd.Parameters.AddWithValue("@CountryID", p.CountryID);
-                    cmd.Parameters.AddWithValue("@BirthDate", p.BirthDate);
-                    cmd.Parameters.AddWithValue("@Gender", (byte)p.Gender);
-                    cmd.Parameters.AddWithValue("@Phone", p.Phone);
-                    cmd.Parameters.AddWithValue("@Email", (object?)p.Email ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Address", (object?)p.Address ?? DBNull.Value);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                    SqlParameter outID = new SqlParameter("@NewPersonID", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(outID);
-
-                    try
-                    {
-                        await conn.OpenAsync();
-                        await cmd.ExecuteNonQueryAsync();
-                        if (outID.Value != DBNull.Value)
-                        {
-                            newPersonID = Convert.ToInt32(outID.Value);
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                PersonOrdinals ord = GetPersonOrdinals(reader);
+                return MapReaderToPersonDTO(reader, ord);
             }
 
-            return newPersonID;
+            return null;
         }
 
-        public static async Task<bool> UpdatePersonAsync(PersonDTO p)
+        public async Task<int?> AddAsync(PersonDTO p, CancellationToken cancellationToken = default)
         {
-            int rowAffected= 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_Add", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_Update", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@PersonID", p.PersonID);
-                    cmd.Parameters.AddWithValue("@FirstName", p.FirstName);
-                    cmd.Parameters.AddWithValue("@SecondName", p.SecondName);
-                    cmd.Parameters.AddWithValue("@LastName", p.LastName);
-                    cmd.Parameters.AddWithValue("@NationalNo", p.NationalNo);
-                    cmd.Parameters.AddWithValue("@CountryID", p.CountryID);
-                    cmd.Parameters.AddWithValue("@BirthDate", p.BirthDate);
-                    cmd.Parameters.AddWithValue("@Gender", (byte)p.Gender);
-                    cmd.Parameters.AddWithValue("@Phone", p.Phone);
-                    cmd.Parameters.AddWithValue("@Email", (object?)p.Email ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Address", (object?)p.Address ?? DBNull.Value);
+            AddPersonParameters(cmd, p);
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        rowAffected = await cmd.ExecuteNonQueryAsync();
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-            return rowAffected > 0;
+            SqlParameter outID = new("@NewPersonID", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(outID);
+
+            await conn.OpenAsync(cancellationToken);
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+            return outID.Value != DBNull.Value ? Convert.ToInt32(outID.Value) : null;
         }
 
-        public static async Task<bool> DeletePersonAsync(int personID)
+        public async Task<bool> UpdateAsync(PersonDTO p, CancellationToken cancellationToken = default)
         {
-            int rowAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_Update", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_Delete", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@PersonID", personID);
+            cmd.Parameters.Add("@PersonID", SqlDbType.Int).Value = p.PersonID;
+            AddPersonParameters(cmd, p);
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        rowAffected = await cmd.ExecuteNonQueryAsync();
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-            return rowAffected > 0;
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+            return rowsAffected > 0;
         }
 
-        public static async Task<bool> IsPersonExistByIDAsync(int personID)
+        public async Task<bool> DeleteAsync(int personID, CancellationToken cancellationToken = default)
         {
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_Delete", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_ExistsByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PersonID", personID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PersonID", SqlDbType.Int).Value = personID;
 
-                    await conn.OpenAsync();
-                    object? result = await cmd.ExecuteScalarAsync();
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-                    return result != null && Convert.ToBoolean(result);
-                }
-            }
+            return rowsAffected > 0;
         }
 
-        public static async Task<bool> IsPersonExistByNationalNoAsync(string nationalNo, int? excludePersonID = null)
+        public async Task<bool> ExistsByIDAsync(int personID, CancellationToken cancellationToken = default)
         {
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_ExistsByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_ExistsByNationalNo", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@NationalNo", nationalNo);
-                    cmd.Parameters.AddWithValue("@ExcludePersonID", (object?)excludePersonID ?? DBNull.Value);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PersonID", SqlDbType.Int).Value = personID;
 
-                    await conn.OpenAsync();
-                    object? result = await cmd.ExecuteScalarAsync();
+            await conn.OpenAsync(cancellationToken);
+            object? result = await cmd.ExecuteScalarAsync(cancellationToken);
 
-                    return result != null && Convert.ToBoolean(result);
-                }
-            }
+            return result != null && result != DBNull.Value && Convert.ToBoolean(result);
         }
 
-        public static async Task<PersonDTO?> GetPersonDataByIDAsync(int personID)
+        public async Task<bool> ExistsByNationalNoAsync(string nationalNo, int? excludePersonID = null, CancellationToken cancellationToken = default)
         {
-            PersonDTO? p = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_ExistsByNationalNo", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Person_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PersonID", personID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@NationalNo", SqlDbType.NVarChar, PersonDTO.MaxNationalNoLength).Value = nationalNo;
+            cmd.Parameters.Add("@ExcludePersonID", SqlDbType.Int).Value = (object?)excludePersonID ?? DBNull.Value;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            int pIDOrd = reader.GetOrdinal("PersonID");
-                            int pFirstNameOrd = reader.GetOrdinal("FirstName");
-                            int pSecondNameOrd = reader.GetOrdinal("SecondName");
-                            int pLastNameOrd = reader.GetOrdinal("LastName");
-                            int pNationalNoOrd = reader.GetOrdinal("NationalNo");
-                            int pCountryIDOrd = reader.GetOrdinal("CountryID");
-                            int pCountryNameOrd = reader.GetOrdinal("CountryName");
-                            int pBirthDateOrd = reader.GetOrdinal("BirthDate");
-                            int pGenderOrd = reader.GetOrdinal("Gender");
-                            int pPhoneOrd = reader.GetOrdinal("Phone");
-                            int pEmailOrd = reader.GetOrdinal("Email");
-                            int pAddressOrd = reader.GetOrdinal("Address");
-                                
-                            if (await reader.ReadAsync())
-                            {
-                                int countryID = reader.GetInt32(pCountryIDOrd);
-                                p = new PersonDTO
-                                {
-                                    PersonID = reader.GetInt32(pIDOrd),
-                                    FirstName = reader.GetString(pFirstNameOrd),
-                                    SecondName = reader.GetString(pSecondNameOrd),
-                                    LastName = reader.GetString(pLastNameOrd),
-                                    NationalNo = reader.GetString(pNationalNoOrd),
-                                    CountryID = countryID,
-                                    Country = new CountryDTO
-                                    {
-                                        CountryID = countryID,
-                                        CountryName = reader.GetString(pCountryNameOrd),
-                                    },
-                                    BirthDate = reader.GetDateTime(pBirthDateOrd),
-                                    Gender = (PersonDTO.enGender)reader.GetByte(pGenderOrd),
-                                    Phone = reader.GetString(pPhoneOrd),
-                                    Email = reader.IsDBNull(pEmailOrd) ? null : reader.GetString(pEmailOrd),
-                                    Address = reader.IsDBNull(pAddressOrd) ? null : reader.GetString(pAddressOrd),
-                                };
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-            return p;
+            await conn.OpenAsync(cancellationToken);
+            object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+
+            return result != null && result != DBNull.Value && Convert.ToBoolean(result);
         }
+
+        #region Helper Methods for Parameters, Mapping & Ordinals
+
+        private static void AddPersonParameters(SqlCommand cmd, PersonDTO p)
+        {
+            cmd.Parameters.Add("@FirstName", SqlDbType.NVarChar, PersonDTO.MaxFirstNameLength).Value = p.FirstName;
+            cmd.Parameters.Add("@SecondName", SqlDbType.NVarChar, PersonDTO.MaxSecondNameLength).Value = p.SecondName;
+            cmd.Parameters.Add("@LastName", SqlDbType.NVarChar, PersonDTO.MaxLastNameLength).Value = p.LastName;
+            cmd.Parameters.Add("@NationalNo", SqlDbType.NVarChar, PersonDTO.MaxNationalNoLength).Value = p.NationalNo;
+            cmd.Parameters.Add("@CountryID", SqlDbType.Int).Value = p.CountryID;
+            cmd.Parameters.Add("@BirthDate", SqlDbType.Date).Value = p.BirthDate;
+            cmd.Parameters.Add("@Gender", SqlDbType.TinyInt).Value = (byte)p.Gender;
+            cmd.Parameters.Add("@Phone", SqlDbType.NVarChar, PersonDTO.MaxPhoneLength).Value = p.Phone;
+            cmd.Parameters.Add("@Email", SqlDbType.NVarChar, PersonDTO.MaxEmailLength).Value = (object?)p.Email ?? DBNull.Value;
+            cmd.Parameters.Add("@Address", SqlDbType.NVarChar, PersonDTO.MaxAddressLength).Value = (object?)p.Address ?? DBNull.Value;
+        }
+
+        private readonly record struct PersonOrdinals(
+            int PersonIDOrd,
+            int FirstNameOrd,
+            int SecondNameOrd,
+            int LastNameOrd,
+            int NationalNoOrd,
+            int CountryIDOrd,
+            int CountryNameOrd,
+            int BirthDateOrd,
+            int GenderOrd,
+            int PhoneOrd,
+            int EmailOrd,
+            int AddressOrd);
+
+        private static PersonOrdinals GetPersonOrdinals(SqlDataReader reader)
+        {
+            return new PersonOrdinals(
+                reader.GetOrdinal("PersonID"),
+                reader.GetOrdinal("FirstName"),
+                reader.GetOrdinal("SecondName"),
+                reader.GetOrdinal("LastName"),
+                reader.GetOrdinal("NationalNo"),
+                reader.GetOrdinal("CountryID"),
+                reader.GetOrdinal("CountryName"),
+                reader.GetOrdinal("BirthDate"),
+                reader.GetOrdinal("Gender"),
+                reader.GetOrdinal("Phone"),
+                reader.GetOrdinal("Email"),
+                reader.GetOrdinal("Address"));
+        }
+
+        private static PersonDTO MapReaderToPersonDTO(SqlDataReader reader, PersonOrdinals ord)
+        {
+            int countryID = reader.GetInt32(ord.CountryIDOrd);
+
+            return new PersonDTO
+            {
+                PersonID = reader.GetInt32(ord.PersonIDOrd),
+                FirstName = reader.GetString(ord.FirstNameOrd),
+                SecondName = reader.GetString(ord.SecondNameOrd),
+                LastName = reader.GetString(ord.LastNameOrd),
+                NationalNo = reader.GetString(ord.NationalNoOrd),
+                CountryID = countryID,
+                Country = new CountryDTO
+                {
+                    CountryID = countryID,
+                    CountryName = reader.GetString(ord.CountryNameOrd)
+                },
+                BirthDate = reader.GetDateTime(ord.BirthDateOrd),
+                Gender = (PersonDTO.enGender)reader.GetByte(ord.GenderOrd),
+                Phone = reader.GetString(ord.PhoneOrd),
+                Email = reader.IsDBNull(ord.EmailOrd) ? null : reader.GetString(ord.EmailOrd),
+                Address = reader.IsDBNull(ord.AddressOrd) ? null : reader.GetString(ord.AddressOrd)
+            };
+        }
+
+        #endregion
     }
 }

@@ -4,11 +4,11 @@ namespace SimpleClinic.BusinessLogic.Interfaces
 {
     public interface IPersonBLL
     {
-        Task<PersonDTO?> GetByIDAsync(int personID);
-        Task<int?> AddAsync(PersonDTO personDTO);
-        Task<bool> UpdateAsync(PersonDTO personDTO);
-        Task<bool> DeleteAsync(int personID);
-        Task<bool> ExistsByIDAsync(int personID);
-        Task<bool> ExistsByNationalNoAsync(string nationalNo, int? excludePersonID = null);
+        Task<PersonDTO?> GetByIDAsync(int personID, CancellationToken cancellationToken = default);
+        Task<int?> AddAsync(PersonDTO personDTO, CancellationToken cancellationToken = default);
+        Task<bool> UpdateAsync(PersonDTO personDTO, CancellationToken cancellationToken = default);
+        Task<bool> DeleteAsync(int personID, CancellationToken cancellationToken = default);
+        Task<bool> ExistsByIDAsync(int personID, CancellationToken cancellationToken = default);
+        Task<bool> ExistsByNationalNoAsync(string nationalNo, int? excludePersonID = null, CancellationToken cancellationToken = default);
     }
 }
