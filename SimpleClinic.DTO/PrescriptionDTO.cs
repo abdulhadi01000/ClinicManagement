@@ -12,5 +12,10 @@
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string? SpecialInstructions { get; set; }
+
+        public const int MaxDosageLength = 50;
+        public const int MaxFrequencyLength = 50;
+        public const int MaxSpecialInstructionsLength = 500;
+
     }
 }

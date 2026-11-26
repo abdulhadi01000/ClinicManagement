@@ -8,5 +8,9 @@
         public string? Description { get; set; }
         public string? Diagnosis { get; set; }
         public string? Notes { get; set; }
+
+        public const int MaxDescriptionLength = 500;
+        public const int MaxDiagnosisLength = 500;
+        public const int MaxNotesLength = 500;
     }
 }

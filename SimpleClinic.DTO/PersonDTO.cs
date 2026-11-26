@@ -16,5 +16,14 @@
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? Address { get; set; }
+
+        public const int MaxFirstNameLength = 30;
+        public const int MaxSecondNameLength = 30;
+        public const int MaxLastNameLength = 30;
+        public const int MaxNationalNoLength = 30;
+        public const int MaxPhoneLength = 30;
+        public const int MaxEmailLength = 50;
+        public const int MaxAddressLength = 150;
+
     }
 }

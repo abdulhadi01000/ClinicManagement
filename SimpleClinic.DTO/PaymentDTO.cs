@@ -10,8 +10,9 @@
         public PaymentMethodDTO? PaymentMethod { get; set; }
         public decimal AmountPaid { get; set; }
         public enum enStatus { Paid = 1, Voided = 2, Refunded = 3 }
-        public enStatus Status;
-
+        public enStatus Status { get; set; }
         public string? Notes { get; set; }
+
+        public const int MaxNotesLength = 200;
     }
 }
