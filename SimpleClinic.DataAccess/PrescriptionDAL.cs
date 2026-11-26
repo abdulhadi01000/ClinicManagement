@@ -69,25 +69,6 @@ namespace SimpleClinic.DataAccess
             return rowAffected > 0;
         }
 
-        public static async Task<bool> DeletePrescriptionAsync(int prescriptionID)
-        {
-            int rowAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
-            {
-                using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_Delete", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PrescriptionID", prescriptionID);
-
-                    await conn.OpenAsync();
-                    rowAffected = await cmd.ExecuteNonQueryAsync();
-                }
-            }
-
-            return rowAffected > 0;
-        }
-
         public static async Task<PrescriptionDTO?> GetPrescriptionDataByIDAsync(int prescriptionID)
         {
             PrescriptionDTO? p = null;
@@ -141,6 +122,22 @@ namespace SimpleClinic.DataAccess
             }
 
             return prescriptionList;
+        }
+
+        public static async Task<bool> ExistsAsync(int medicalRecordID, int medicationID, int? excludePrescriptionID = null)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_ExistsByMedicalRecordAndMedication", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = medicalRecordID;
+                cmd.Parameters.Add("@MedicationID", SqlDbType.Int).Value = medicationID;
+                cmd.Parameters.Add("@ExcludePrescriptionID", SqlDbType.Int).Value = (object?)excludePrescriptionID ?? DBNull.Value;
+
+                await conn.OpenAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+                return result != null && Convert.ToBoolean(result);
+            }
         }
 
         #region Helper Methods for Mapping & Ordinals
