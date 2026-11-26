@@ -8,5 +8,6 @@
     EndDate DATE NOT NULL,
     SpecialInstructions NVARCHAR(500) NULL,
     CONSTRAINT FK_Prescription_MedicalRecord FOREIGN KEY (MedicalRecordID) REFERENCES MedicalRecord(MedicalRecordID),
-    CONSTRAINT FK_Prescription_Medication FOREIGN KEY (MedicationID) REFERENCES Medication(MedicationID)
+    CONSTRAINT FK_Prescription_Medication FOREIGN KEY (MedicationID) REFERENCES Medication(MedicationID),
+    CONSTRAINT UQ_Prescription_MedicalRecord_Medication UNIQUE (MedicalRecordID, MedicationID)
 );
