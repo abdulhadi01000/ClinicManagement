@@ -1,111 +1,109 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class MedicationDAL
+    internal class MedicationDAL(string? connectionString = null) : IMedicationDAL
     {
-        public static async Task<MedicationDTO?> GetMedicationDataByIDAsync(int medicationID)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+        public async Task<MedicationDTO?> GetByIDAsync(int medicationID, CancellationToken cancellationToken = default)
         {
-            MedicationDTO? medication = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Medication_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Medication_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@MedicationID", medicationID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@MedicationID", SqlDbType.Int).Value = medicationID;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        var ordinals = GetMedicationOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        if (await reader.ReadAsync())
-                        {
-                            medication = MapReaderToMedicationDTO(reader, ordinals);
-                        }
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                MedicationOrdinals ord = GetMedicationOrdinals(reader);
+                return MapReaderToMedicationDTO(reader, ord);
             }
-            return medication;
+
+            return null;
         }
 
-        public static async Task<List<MedicationDTO>> SearchMedicationDataAsync(MedicationDTO? m, int pageSize = 10, int offset = 0)
+        public async Task<List<MedicationDTO>> SearchAsync(MedicationDTO? filter, int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<MedicationDTO> medicationList = new List<MedicationDTO>();
+            List<MedicationDTO> medicationList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Medication_Search", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Medication_Search", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@MedicationName", (object?)m?.MedicationName ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Category", (object?)m?.Category ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@DosageForm", (object?)m?.DosageForm ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Strength", (object?)m?.Strength ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Manufacturer", (object?)m?.Manufacturer ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Indication", (object?)m?.Indication ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Classification", (object?)m?.Classification ?? DBNull.Value);
+            cmd.Parameters.Add("@MedicationName", SqlDbType.NVarChar, MedicationDTO.MaxMedicationNameLength).Value = (object?)filter?.MedicationName ?? DBNull.Value;
+            cmd.Parameters.Add("@Category", SqlDbType.NVarChar, MedicationDTO.MaxCategoryLength).Value = (object?)filter?.Category ?? DBNull.Value;
+            cmd.Parameters.Add("@DosageForm", SqlDbType.NVarChar, MedicationDTO.MaxDosageFormLength).Value = (object?)filter?.DosageForm ?? DBNull.Value;
+            cmd.Parameters.Add("@Strength", SqlDbType.NVarChar, MedicationDTO.MaxStrengthLength).Value = (object?)filter?.Strength ?? DBNull.Value;
+            cmd.Parameters.Add("@Manufacturer", SqlDbType.NVarChar, MedicationDTO.MaxManufacturerLength).Value = (object?)filter?.Manufacturer ?? DBNull.Value;
+            cmd.Parameters.Add("@Indication", SqlDbType.NVarChar, MedicationDTO.MaxIndicationLength).Value = (object?)filter?.Indication ?? DBNull.Value;
+            cmd.Parameters.Add("@Classification", SqlDbType.NVarChar, MedicationDTO.MaxClassificationLength).Value = (object?)filter?.Classification ?? DBNull.Value;
 
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        var ordinals = GetMedicationOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        while (await reader.ReadAsync())
-                        {
-                            medicationList.Add(MapReaderToMedicationDTO(reader, ordinals));
-                        }
-                    }
-                }
+            MedicationOrdinals ord = GetMedicationOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                medicationList.Add(MapReaderToMedicationDTO(reader, ord));
             }
+
             return medicationList;
         }
 
-        public static async Task<List<MedicationDTO>> GetAllMedicationDataAsync(int pageSize = 10, int offset = 0)
+        public async Task<List<MedicationDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<MedicationDTO> medicationList = new List<MedicationDTO>();
+            List<MedicationDTO> medicationList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Medication_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Medication_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        var ordinals = GetMedicationOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        while (await reader.ReadAsync())
-                        {
-                            medicationList.Add(MapReaderToMedicationDTO(reader, ordinals));
-                        }
-                    }
-                }
+            MedicationOrdinals ord = GetMedicationOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                medicationList.Add(MapReaderToMedicationDTO(reader, ord));
             }
+
             return medicationList;
         }
 
         #region Helper Methods for Mapping & Ordinals
 
-        private class MedicationOrdinals
-        {
-            public int MedicationIDOrd { get; set; }
-            public int MedicationNameOrd { get; set; }
-            public int CategoryOrd { get; set; }
-            public int DosageFormOrd { get; set; }
-            public int StrengthOrd { get; set; }
-            public int ManufacturerOrd { get; set; }
-            public int IndicationOrd { get; set; }
-        }
+        private readonly record struct MedicationOrdinals
+        (
+            int MedicationIDOrd,
+            int MedicationNameOrd,
+            int CategoryOrd,
+            int DosageFormOrd,
+            int StrengthOrd,
+            int ManufacturerOrd,
+            int IndicationOrd,
+            int ClassificationOrd
+        );
 
         private static MedicationOrdinals GetMedicationOrdinals(SqlDataReader reader)
         {
@@ -117,7 +115,8 @@ namespace SimpleClinic.DataAccess
                 DosageFormOrd = reader.GetOrdinal("DosageForm"),
                 StrengthOrd = reader.GetOrdinal("Strength"),
                 ManufacturerOrd = reader.GetOrdinal("Manufacturer"),
-                IndicationOrd = reader.GetOrdinal("Indication")
+                IndicationOrd = reader.GetOrdinal("Indication"),
+                ClassificationOrd = reader.GetOrdinal("Classification")
             };
         }
 
@@ -131,7 +130,8 @@ namespace SimpleClinic.DataAccess
                 DosageForm = reader.IsDBNull(ord.DosageFormOrd) ? null : reader.GetString(ord.DosageFormOrd),
                 Strength = reader.IsDBNull(ord.StrengthOrd) ? null : reader.GetString(ord.StrengthOrd),
                 Manufacturer = reader.IsDBNull(ord.ManufacturerOrd) ? null : reader.GetString(ord.ManufacturerOrd),
-                Indication = reader.IsDBNull(ord.IndicationOrd) ? null : reader.GetString(ord.IndicationOrd)
+                Indication = reader.IsDBNull(ord.IndicationOrd) ? null : reader.GetString(ord.IndicationOrd),
+                Classification = reader.IsDBNull(ord.ClassificationOrd) ? null : reader.GetString(ord.ClassificationOrd)
             };
         }
 
