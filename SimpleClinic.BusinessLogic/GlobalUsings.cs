@@ -7,4 +7,5 @@ global using System.Net.Mail;
 global using System.Net.Http;
 global using System.Threading;
 global using System.Threading.Tasks;
+global using System.Transactions;
 global using System.Collections.Generic;

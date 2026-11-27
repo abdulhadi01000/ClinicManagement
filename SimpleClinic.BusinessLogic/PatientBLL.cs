@@ -1,88 +1,82 @@
 ﻿using SimpleClinic.BusinessLogic.Interfaces;
-using SimpleClinic.DataAccess;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
-using System.Transactions;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class PatientBLL : IPatientBLL
+    public class PatientBLL(IPatientDAL patientDAL, IPersonBLL personBLL) : IPatientBLL
     {
-        private readonly IPersonBLL _personBLL;
+        private readonly IPatientDAL _patientDAL = patientDAL ?? throw new ArgumentNullException(nameof(patientDAL));
+        private readonly IPersonBLL _personBLL = personBLL ?? throw new ArgumentNullException(nameof(personBLL));
 
-        public PatientBLL(IPersonBLL personBLL)
+        public async Task<int?> AddAsync(PatientDTO patient, CancellationToken cancellationToken = default)
         {
-            _personBLL = personBLL ?? throw new ArgumentNullException(nameof(personBLL));
-        }
+            ArgumentNullException.ThrowIfNull(patient);
 
-        public async Task<int?> AddAsync(PatientDTO patient)
-        {
-            if (patient == null) throw new ArgumentNullException(nameof(patient));
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+            if (patient.PersonID > 0)
             {
-                if (patient.PersonID > 0)
-                {
-                    if (!await _personBLL.UpdateAsync(patient))
-                        throw new KeyNotFoundException($"Person with ID {patient.PersonID} was not found.");
-                }
-                else
-                {
-                    int? newPersonID = await _personBLL.AddAsync(patient);
-                    if (newPersonID == null || newPersonID <= 0)
-                        throw new InvalidOperationException("Failed to save person details for the patient.");
-
-                    patient.PersonID = newPersonID.Value;
-                }
-
-                int? newPatientID = await PatientDAL.AddPatientAsync(patient);
-                if (newPatientID == null || newPatientID <= 0)
-                    throw new InvalidOperationException("Failed to save patient details.");
-
-                scope.Complete();
-                return newPatientID;
+                if (!await _personBLL.UpdateAsync(patient, cancellationToken))
+                    throw new KeyNotFoundException($"Person with ID {patient.PersonID} was not found.");
             }
+            else
+            {
+                int? newPersonID = await _personBLL.AddAsync(patient, cancellationToken);
+                if (newPersonID == null || newPersonID <= 0)
+                    throw new InvalidOperationException("Failed to save person details for the patient.");
+
+                patient.PersonID = newPersonID.Value;
+            }
+
+            int? newPatientID = await _patientDAL.AddAsync(patient, cancellationToken);
+            if (newPatientID == null || newPatientID <= 0)
+                throw new InvalidOperationException("Failed to save patient details.");
+
+            scope.Complete();
+            return newPatientID;
         }
 
-        public async Task<bool> UpdateAsync(PatientDTO patient)
+        public async Task<bool> UpdateAsync(PatientDTO patient, CancellationToken cancellationToken = default)
         {
-            if (patient == null || patient.PersonID <= 0 || patient.PatientID <= 0)
+            ArgumentNullException.ThrowIfNull(patient);
+            if (patient.PersonID <= 0 || patient.PatientID <= 0)
                 throw new ArgumentException("Invalid Patient ID or Person ID for update.");
 
-            using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                bool isPersonUpdated = await _personBLL.UpdateAsync(patient);
-                if (!isPersonUpdated)
-                    return false;
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-                bool isPatientUpdated = await PatientDAL.UpdatePatientAsync(patient);
-                if (!isPatientUpdated)
-                    return false;
+            bool isPersonUpdated = await _personBLL.UpdateAsync(patient, cancellationToken);
+            if (!isPersonUpdated)
+                return false;
 
-                scope.Complete();
-                return true;
-            }
+            bool isPatientUpdated = await _patientDAL.UpdateAsync(patient, cancellationToken);
+            if (!isPatientUpdated)
+                return false;
+
+            scope.Complete();
+            return true;
         }
-        
-        public async Task<bool> DeleteAsync(int patientID)
+
+        public async Task<bool> DeleteAsync(int patientID, CancellationToken cancellationToken = default)
         {
             if (patientID <= 0) return false;
 
-            return await PatientDAL.DeletePatientAsync(patientID);
+            return await _patientDAL.DeleteAsync(patientID, cancellationToken);
         }
-        
-        public async Task<PatientDTO?> GetByIDAsync(int patientID)
+
+        public async Task<PatientDTO?> GetByIDAsync(int patientID, CancellationToken cancellationToken = default)
         {
             if (patientID <= 0) return null;
 
-            return await PatientDAL.GetPatientDataByIDAsync(patientID);
+            return await _patientDAL.GetByIDAsync(patientID, cancellationToken);
         }
 
-        public async Task<List<PatientDTO>> GetAllAsync(bool? isActive, int pageSize = 10, int offset = 0)
+        public async Task<List<PatientDTO>> GetAllAsync(bool? isActive = null, int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await PatientDAL.GetAllPatientDataAsync(isActive,pageSize,offset);
+            return await _patientDAL.GetAllAsync(isActive, pageSize, offset, cancellationToken);
         }
     }
 }
