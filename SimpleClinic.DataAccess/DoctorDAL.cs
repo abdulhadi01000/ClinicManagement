@@ -1,254 +1,193 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class DoctorDAL
+    public class DoctorDAL(string? connectionString = null) : IDoctorDAL
     {
-        public static async Task<int> AddDoctorAsync(DoctorDTO d)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+
+        public async Task<int?> AddAsync(DoctorDTO doctor, CancellationToken cancellationToken = default)
         {
-            int newDoctorID = -1;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Doctor_Add", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Doctor_Add", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@PersonID", d.PersonID);
-                    cmd.Parameters.AddWithValue("@IsActive", d.IsActive);
-                    cmd.Parameters.AddWithValue("@SpecializationID", d.SpecializationID);
+            cmd.Parameters.Add("@PersonID", SqlDbType.Int).Value = doctor.PersonID;
+            cmd.Parameters.Add("@IsActive", SqlDbType.Bit).Value = doctor.IsActive;
+            cmd.Parameters.Add("@SpecializationID", SqlDbType.Int).Value = doctor.SpecializationID;
 
+            SqlParameter outID = new("@NewDoctorID", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(outID);
 
-                    SqlParameter outID = new SqlParameter("@NewDoctorID", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(outID);
+            await conn.OpenAsync(cancellationToken);
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        await cmd.ExecuteNonQueryAsync();
-                        if (outID.Value != DBNull.Value)
-                        {
-                            newDoctorID = Convert.ToInt32(outID.Value);
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-
-            return newDoctorID;
+            return outID.Value != DBNull.Value ? Convert.ToInt32(outID.Value) : null;
         }
 
-        public static async Task<bool> UpdateDoctorAsync(DoctorDTO d)
+        public async Task<bool> UpdateAsync(DoctorDTO doctor, CancellationToken cancellationToken = default)
         {
-            int rowAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Doctor_Update", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Doctor_Update", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@DoctorID", d.DoctorID);
-                    cmd.Parameters.AddWithValue("@IsActive", d.IsActive);
-                    cmd.Parameters.AddWithValue("@SpecializationID", d.SpecializationID);
+            cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = doctor.DoctorID;
+            cmd.Parameters.Add("@IsActive", SqlDbType.Bit).Value = doctor.IsActive;
+            cmd.Parameters.Add("@SpecializationID", SqlDbType.Int).Value = doctor.SpecializationID;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        rowAffected = await cmd.ExecuteNonQueryAsync();
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-            return rowAffected > 0;
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+            return rowsAffected > 0;
         }
 
-        public static async Task<bool> DeleteDoctorAsync(int doctorID)
+        public async Task<bool> DeleteAsync(int doctorID, CancellationToken cancellationToken = default)
         {
-            int rowAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Doctor_Delete", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Doctor_Delete", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@DoctorID", doctorID);
+            cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = doctorID;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        rowAffected = await cmd.ExecuteNonQueryAsync();
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
-            }
-            return rowAffected > 0;
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+            return rowsAffected > 0;
         }
 
-        public static async Task<DoctorDTO?> GetDoctorDataByIDAsync(int doctorID)
+        public async Task<DoctorDTO?> GetByIDAsync(int doctorID, CancellationToken cancellationToken = default)
         {
-            DoctorDTO? d = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Doctor_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Doctor_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@DoctorID", doctorID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@DoctorID", SqlDbType.Int).Value = doctorID;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            var ordinals = GetDoctorOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                            if (await reader.ReadAsync())
-                            {
-                                MapReaderToDoctorDTO(reader, ordinals);
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                DoctorOrdinals ord = GetDoctorOrdinals(reader);
+                return MapReaderToDoctorDTO(reader, ord);
             }
-            return d;
+
+            return null;
         }
 
-        public static async Task<List<DoctorDTO>> GetAllDoctorDataAsync(bool? isActive, int pageSize = 10, int offset = 0)
+        public async Task<List<DoctorDTO>> GetAllAsync(bool? isActive, int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<DoctorDTO> doctorList = new List<DoctorDTO>();
+            List<DoctorDTO> doctorList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new SqlCommand("usp_Doctor_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Doctor_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.Add(new SqlParameter("@IsActive", SqlDbType.Bit)
-                    {
-                        Value = isActive.HasValue ? isActive.Value : DBNull.Value
-                    });
+            cmd.Parameters.Add("@IsActive", SqlDbType.Bit).Value = isActive.HasValue ? isActive.Value : DBNull.Value;
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            var ordinals = GetDoctorOrdinals(reader);
-
-                            while (await reader.ReadAsync())
-                            {
-                                doctorList.Add(MapReaderToDoctorDTO(reader, ordinals));
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            DoctorOrdinals ord = GetDoctorOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                doctorList.Add(MapReaderToDoctorDTO(reader, ord));
             }
+
             return doctorList;
         }
 
-
         #region Helper Methods for Mapping & Ordinals
 
-
-        private class DoctorOrdinals
-        {
-            public int DoctorID { get; set; }
-            public int DoctorIsActive { get; set; }
-            public int SpecializationID { get; set; }
-            public int SpecializationName { get; set; }
-            public int DoctorPersonID { get; set; }
-            public int DoctorFirstName { get; set; }
-            public int DoctorSecondName { get; set; }
-            public int DoctorLastName { get; set; }
-            public int DoctorNationalNo { get; set; }
-            public int DoctorBirthDate { get; set; }
-            public int DoctorGender { get; set; }
-            public int DoctorPhone { get; set; }
-            public int DoctorEmail { get; set; }
-            public int DoctorAddress { get; set; }
-            public int DoctorCountryID { get; set; }
-            public int DoctorCountryName { get; set; }
-        }
+        private readonly record struct DoctorOrdinals(
+            int DoctorIDOrd,
+            int DoctorIsActiveOrd,
+            int SpecializationIDOrd,
+            int SpecializationNameOrd,
+            int DoctorPersonIDOrd,
+            int DoctorFirstNameOrd,
+            int DoctorSecondNameOrd,
+            int DoctorLastNameOrd,
+            int DoctorNationalNoOrd,
+            int DoctorBirthDateOrd,
+            int DoctorGenderOrd,
+            int DoctorPhoneOrd,
+            int DoctorEmailOrd,
+            int DoctorAddressOrd,
+            int DoctorCountryIDOrd,
+            int DoctorCountryNameOrd);
 
         private static DoctorOrdinals GetDoctorOrdinals(SqlDataReader reader)
         {
-            return new DoctorOrdinals
-            {
-                DoctorID = reader.GetOrdinal("DoctorID"),
-                DoctorIsActive = reader.GetOrdinal("DoctorIsActive"),
-                SpecializationID = reader.GetOrdinal("SpecializationID"),
-                SpecializationName = reader.GetOrdinal("SpecializationName"),
-                DoctorPersonID = reader.GetOrdinal("DoctorPersonID"),
-                DoctorFirstName = reader.GetOrdinal("DoctorFirstName"),
-                DoctorSecondName = reader.GetOrdinal("DoctorSecondName"),
-                DoctorLastName = reader.GetOrdinal("DoctorLastName"),
-                DoctorNationalNo = reader.GetOrdinal("DoctorNationalNo"),
-                DoctorBirthDate = reader.GetOrdinal("DoctorBirthDate"),
-                DoctorGender = reader.GetOrdinal("DoctorGender"),
-                DoctorPhone = reader.GetOrdinal("DoctorPhone"),
-                DoctorEmail = reader.GetOrdinal("DoctorEmail"),
-                DoctorAddress = reader.GetOrdinal("DoctorAddress"),
-                DoctorCountryID = reader.GetOrdinal("DoctorCountryID"),
-                DoctorCountryName = reader.GetOrdinal("DoctorCountryName"),
-            };
+            return new DoctorOrdinals(
+                DoctorIDOrd: reader.GetOrdinal("DoctorID"),
+                DoctorIsActiveOrd: reader.GetOrdinal("DoctorIsActive"),
+                SpecializationIDOrd: reader.GetOrdinal("SpecializationID"),
+                SpecializationNameOrd: reader.GetOrdinal("SpecializationName"),
+                DoctorPersonIDOrd: reader.GetOrdinal("DoctorPersonID"),
+                DoctorFirstNameOrd: reader.GetOrdinal("DoctorFirstName"),
+                DoctorSecondNameOrd: reader.GetOrdinal("DoctorSecondName"),
+                DoctorLastNameOrd: reader.GetOrdinal("DoctorLastName"),
+                DoctorNationalNoOrd: reader.GetOrdinal("DoctorNationalNo"),
+                DoctorBirthDateOrd: reader.GetOrdinal("DoctorBirthDate"),
+                DoctorGenderOrd: reader.GetOrdinal("DoctorGender"),
+                DoctorPhoneOrd: reader.GetOrdinal("DoctorPhone"),
+                DoctorEmailOrd: reader.GetOrdinal("DoctorEmail"),
+                DoctorAddressOrd: reader.GetOrdinal("DoctorAddress"),
+                DoctorCountryIDOrd: reader.GetOrdinal("DoctorCountryID"),
+                DoctorCountryNameOrd: reader.GetOrdinal("DoctorCountryName"));
         }
 
         private static DoctorDTO MapReaderToDoctorDTO(SqlDataReader reader, DoctorOrdinals ord)
         {
-            int docCountryID = reader.GetInt32(ord.DoctorCountryID);
-            int docSpec = reader.GetInt32(ord.SpecializationID);
+            int docCountryID = reader.GetInt32(ord.DoctorCountryIDOrd);
+            int docSpec = reader.GetInt32(ord.SpecializationIDOrd);
 
             return new DoctorDTO 
             {
-                DoctorID = reader.GetInt32(ord.DoctorID),
-                PersonID = reader.GetInt32(ord.DoctorPersonID),
-                FirstName = reader.GetString(ord.DoctorFirstName),
-                SecondName = reader.GetString(ord.DoctorSecondName),
-                LastName = reader.GetString(ord.DoctorLastName),
-                NationalNo = reader.GetString(ord.DoctorNationalNo),
+                DoctorID = reader.GetInt32(ord.DoctorIDOrd),
+                PersonID = reader.GetInt32(ord.DoctorPersonIDOrd),
+                FirstName = reader.GetString(ord.DoctorFirstNameOrd),
+                SecondName = reader.GetString(ord.DoctorSecondNameOrd),
+                LastName = reader.GetString(ord.DoctorLastNameOrd),
+                NationalNo = reader.GetString(ord.DoctorNationalNoOrd),
                 CountryID = docCountryID,
                 Country = new CountryDTO
                 {
                     CountryID = docCountryID,
-                    CountryName = reader.GetString(ord.DoctorCountryName)
+                    CountryName = reader.GetString(ord.DoctorCountryNameOrd)
                 },
-                BirthDate = reader.GetDateTime(ord.DoctorBirthDate),
-                Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGender),
-                Phone = reader.GetString(ord.DoctorPhone),
-                Email = reader.IsDBNull(ord.DoctorEmail) ? null : reader.GetString(ord.DoctorEmail),
-                Address = reader.IsDBNull(ord.DoctorAddress) ? null : reader.GetString(ord.DoctorAddress),
-                IsActive = reader.GetBoolean(ord.DoctorIsActive),
+                BirthDate = reader.GetDateTime(ord.DoctorBirthDateOrd),
+                Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGenderOrd),
+                Phone = reader.GetString(ord.DoctorPhoneOrd),
+                Email = reader.IsDBNull(ord.DoctorEmailOrd) ? null : reader.GetString(ord.DoctorEmailOrd),
+                Address = reader.IsDBNull(ord.DoctorAddressOrd) ? null : reader.GetString(ord.DoctorAddressOrd),
+                IsActive = reader.GetBoolean(ord.DoctorIsActiveOrd),
                 SpecializationID = docSpec,
                 Specialization = new SpecializationDTO
                 {
                     SpecializationID = docSpec,
-                    SpecializationName = reader.GetString(ord.SpecializationName)
+                    SpecializationName = reader.GetString(ord.SpecializationNameOrd)
                 }
             };
         }

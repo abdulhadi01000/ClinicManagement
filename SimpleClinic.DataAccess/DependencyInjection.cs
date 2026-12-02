@@ -18,7 +18,7 @@ namespace SimpleClinic.DataAccess
             // Core Entities
             services.AddScoped<IPersonDAL>(_ => new PersonDAL(connectionString));
             services.AddScoped<IPatientDAL>(_ => new PatientDAL(connectionString));
-            // services.AddScoped<IDoctorDAL>(_ => new DoctorDAL(connectionString));
+            services.AddScoped<IDoctorDAL>(_ => new DoctorDAL(connectionString));
 
             // Clinical & Financial Workflow
             // services.AddScoped<IAppointmentDAL>(_ => new AppointmentDAL(connectionString));
