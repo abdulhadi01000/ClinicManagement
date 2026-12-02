@@ -23,7 +23,7 @@ namespace SimpleClinic.DataAccess
             // Clinical & Financial Workflow
             services.AddScoped<IAppointmentDAL>(_ => new AppointmentDAL(connectionString));
             services.AddScoped<IMedicalRecordDAL>(_ => new MedicalRecordDAL(connectionString));
-            // services.AddScoped<IPrescriptionDAL>(_ => new PrescriptionDAL(connectionString));
+            services.AddScoped<IPrescriptionDAL>(_ => new PrescriptionDAL(connectionString));
             // services.AddScoped<IPaymentDAL>(_ => new PaymentDAL(connectionString));
 
             return services;
