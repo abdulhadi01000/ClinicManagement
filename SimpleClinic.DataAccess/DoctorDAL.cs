@@ -4,7 +4,7 @@ using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public class DoctorDAL(string? connectionString = null) : IDoctorDAL
+    internal class DoctorDAL(string? connectionString = null) : IDoctorDAL
     {
         private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
 
