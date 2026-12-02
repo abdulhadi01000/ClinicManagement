@@ -1,18 +1,23 @@
-﻿using SimpleClinic.DTO;
-using SimpleClinic.DataAccess;
-using SimpleClinic.BusinessLogic.Interfaces;
+﻿using SimpleClinic.BusinessLogic.Interfaces;
+using SimpleClinic.DataAccess.Interfaces;
+using SimpleClinic.DTO;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class AppointmentBLL(IPatientBLL patientBLL, IDoctorBLL doctorBLL) : IAppointmentBLL
+    public class AppointmentBLL(
+        IAppointmentDAL appointmentDAL,
+        IPatientBLL patientBLL,
+        IDoctorBLL doctorBLL,
+        IMedicalRecordDAL medicalRecordDAL) : IAppointmentBLL
     {
+        private readonly IAppointmentDAL _appointmentDAL = appointmentDAL ?? throw new ArgumentNullException(nameof(appointmentDAL));
         private readonly IPatientBLL _patientBLL = patientBLL ?? throw new ArgumentNullException(nameof(patientBLL));
         private readonly IDoctorBLL _doctorBLL = doctorBLL ?? throw new ArgumentNullException(nameof(doctorBLL));
+        private readonly IMedicalRecordDAL _medicalRecordDAL = medicalRecordDAL ?? throw new ArgumentNullException(nameof(medicalRecordDAL));
 
-        public async Task<int?> AddAsync(AppointmentDTO appointment) 
+        public async Task<int?> AddAsync(AppointmentDTO appointment, CancellationToken cancellationToken = default)
         {
-            if (appointment == null)
-                throw new ArgumentNullException(nameof(appointment), "Appointment data cannot be null.");
+            ArgumentNullException.ThrowIfNull(appointment);
 
             if (appointment.Status == 0)
                 appointment.Status = AppointmentDTO.enStatus.Pending;
@@ -20,17 +25,17 @@ namespace SimpleClinic.BusinessLogic
             if (appointment.Status is AppointmentDTO.enStatus.Completed or AppointmentDTO.enStatus.Canceled or AppointmentDTO.enStatus.NoShow)
                 throw new InvalidOperationException("New appointments cannot be created with a final status.");
 
-            await ValidateAppointmentAsync(appointment, isNew:true);
+            await ValidateAppointmentAsync(appointment, isNew: true, cancellationToken);
 
-            return await AppointmentDAL.AddAppointmentAsync(appointment);
+            return await _appointmentDAL.AddAsync(appointment, cancellationToken);
         }
-        public async Task<bool> UpdateAsync(AppointmentDTO appointment) 
+        public async Task<bool> UpdateAsync(AppointmentDTO appointment, CancellationToken cancellationToken = default)
         {
             if (appointment == null || appointment.AppointmentID <= 0)
                 throw new ArgumentException("Invalid appointment data or ID for update.");
 
-            AppointmentDTO? existing = await AppointmentDAL.GetAppointmentDataByIDAsync(appointment.AppointmentID) ??
-                throw new KeyNotFoundException($"Appointment with ID {appointment.AppointmentID} was not found.");   
+            AppointmentDTO? existing = await _appointmentDAL.GetByIDAsync(appointment.AppointmentID, cancellationToken) ??
+                throw new KeyNotFoundException($"Appointment with ID {appointment.AppointmentID} was not found.");
 
             if (existing.Status is AppointmentDTO.enStatus.Completed or AppointmentDTO.enStatus.Canceled or AppointmentDTO.enStatus.NoShow)
                 throw new InvalidOperationException($"Cannot modify an appointment that is already {existing.Status}.");
@@ -38,12 +43,12 @@ namespace SimpleClinic.BusinessLogic
             if (appointment.Status != existing.Status)
                 throw new InvalidOperationException("Use UpdateStatusAsync or RescheduleAsync to change the appointment status.");
 
-            await ValidateAppointmentAsync(appointment, isNew: false);
+            await ValidateAppointmentAsync(appointment, isNew: false, cancellationToken);
 
-            return await AppointmentDAL.UpdateAppointmentAsync(appointment);
+            return await _appointmentDAL.UpdateAsync(appointment, cancellationToken);
         }
         
-        public async Task<bool> UpdateStatusAsync(int appointmentID, AppointmentDTO.enStatus newStatus)
+        public async Task<bool> UpdateStatusAsync(int appointmentID, AppointmentDTO.enStatus newStatus, CancellationToken cancellationToken = default)
         {
             if (appointmentID <= 0)
                 throw new ArgumentException("Invalid appointment ID.", nameof(appointmentID));
@@ -51,8 +56,8 @@ namespace SimpleClinic.BusinessLogic
             if (!Enum.IsDefined(newStatus))
                 throw new ArgumentException("Invalid appointment status.", nameof(newStatus));
 
-            AppointmentDTO? existing = await AppointmentDAL.GetAppointmentDataByIDAsync(appointmentID) ??
-               throw new KeyNotFoundException($"Appointment with ID {appointmentID} was not found.");
+            AppointmentDTO? existing = await _appointmentDAL.GetByIDAsync(appointmentID, cancellationToken) ??
+                throw new KeyNotFoundException($"Appointment with ID {appointmentID} was not found.");
 
             if (existing.Status == newStatus)
                 return true;
@@ -60,20 +65,21 @@ namespace SimpleClinic.BusinessLogic
             ValidateStatusTransition(existing, newStatus);
 
             if (newStatus is AppointmentDTO.enStatus.Canceled or AppointmentDTO.enStatus.NoShow
-                && await MedicalRecordDAL.IsMedicalRecordExistByAppointmentIDAsync(appointmentID))
+                && await _medicalRecordDAL.ExistsByAppointmentIDAsync(appointmentID, cancellationToken))
                 throw new InvalidOperationException($"Cannot mark appointment {appointmentID} as '{newStatus}' because it already has a medical record.");
 
-            return await AppointmentDAL.UpdateAppointmentStatusAsync(appointmentID, (int)newStatus);
+            return await _appointmentDAL.UpdateStatusAsync(appointmentID, newStatus, cancellationToken);
         }
-        public async Task<bool> ConfirmAsync(int appointmentID) => 
-            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Confirmed);
-        public async Task<bool> CancelAsync(int appointmentID) =>
-            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Canceled);
-        public async Task<bool> CompleteAsync(int appointmentID) =>
-            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Completed);
-        public async Task<bool> MarkAsNoShowAsync(int appointmentID) =>
-            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.NoShow);
-        public async Task<bool> RescheduleAsync(int appointmentID, DateTime newDateTime)
+        public async Task<bool> ConfirmAsync(int appointmentID, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Confirmed, cancellationToken);
+
+        public async Task<bool> CancelAsync(int appointmentID, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Canceled, cancellationToken);
+        public async Task<bool> CompleteAsync(int appointmentID, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.Completed, cancellationToken);
+        public async Task<bool> MarkAsNoShowAsync(int appointmentID, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(appointmentID, AppointmentDTO.enStatus.NoShow, cancellationToken);
+        public async Task<bool> RescheduleAsync(int appointmentID, DateTime newDateTime, CancellationToken cancellationToken = default)
         {
             AppointmentDTO.enStatus newStatus = AppointmentDTO.enStatus.Rescheduled;
 
@@ -83,22 +89,21 @@ namespace SimpleClinic.BusinessLogic
             if (newDateTime < DateTime.Now)
                 throw new ArgumentException("Appointment date and time must be in the future.");
 
-            AppointmentDTO? existing = await AppointmentDAL.GetAppointmentDataByIDAsync(appointmentID) ??
+            AppointmentDTO? existing = await _appointmentDAL.GetByIDAsync(appointmentID, cancellationToken) ??
                 throw new KeyNotFoundException($"Appointment with ID {appointmentID} was not found.");
 
             if (newDateTime == existing.AppointmentDateTime)
                 throw new ArgumentException("New appointment date and time must be different from the current schedule.", nameof(newDateTime));
 
-
             ValidateStatusTransition(existing, newStatus);
 
-            if (await MedicalRecordDAL.IsMedicalRecordExistByAppointmentIDAsync(appointmentID))
+            if (await _medicalRecordDAL.ExistsByAppointmentIDAsync(appointmentID, cancellationToken))
                 throw new InvalidOperationException("Cannot reschedule an appointment that already has a medical record.");
 
             existing.Status = newStatus;
             existing.AppointmentDateTime = newDateTime;
 
-            return await AppointmentDAL.UpdateAppointmentAsync(existing);
+            return await _appointmentDAL.UpdateAsync(existing, cancellationToken);
         }
 
         public bool CanTransitionTo(AppointmentDTO appointment, AppointmentDTO.enStatus newStatus, out string? reason)
@@ -121,72 +126,76 @@ namespace SimpleClinic.BusinessLogic
         public IReadOnlyList<AppointmentDTO.enStatus> GetAllowedNextStatuses(AppointmentDTO appointment)
         {
             if (appointment == null)
-                return Array.Empty<AppointmentDTO.enStatus>();
+                return [];
 
             return Enum.GetValues<AppointmentDTO.enStatus>()
                 .Where(status => status != appointment.Status && CanTransitionTo(appointment, status, out _))
                 .ToList();
         }
 
-        public async Task<AppointmentDTO?> GetByIDAsync(int appointmentID) 
+        public async Task<AppointmentDTO?> GetByIDAsync(int appointmentID, CancellationToken cancellationToken = default)
         {
             if (appointmentID <= 0) return null;
 
-            return await AppointmentDAL.GetAppointmentDataByIDAsync(appointmentID);
+            return await _appointmentDAL.GetByIDAsync(appointmentID, cancellationToken);
         }
+
         public async Task<List<AppointmentDTO>> GetAllAsync(
             AppointmentDTO.enStatus? status = null,
             int pageSize = 10,
-            int offset = 0
-            )
+            int offset = 0,
+            CancellationToken cancellationToken = default)
         {
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await AppointmentDAL.GetFilteredAppointmentDataAsync(
+            return await _appointmentDAL.GetFilteredAsync(
                 doctorID: null,
                 patientID: null,
-                (int?)status,
-                pageSize, 
-                offset);
+                status,
+                pageSize,
+                offset,
+                cancellationToken);
         }
 
         public async Task<List<AppointmentDTO>> GetByDoctorIDAsync(
             int doctorID,
             AppointmentDTO.enStatus? status = null,
             int pageSize = 10,
-            int offset = 0
-            )
+            int offset = 0,
+            CancellationToken cancellationToken = default)
         {
-            if (doctorID <= 0) return new List<AppointmentDTO>();
+            if (doctorID <= 0) return [];
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await AppointmentDAL.GetFilteredAppointmentDataAsync(
+            return await _appointmentDAL.GetFilteredAsync(
                 doctorID: doctorID,
                 patientID: null,
-                (int?)status,
+                status,
                 pageSize,
-                offset);
+                offset,
+                cancellationToken);
         }
 
         public async Task<List<AppointmentDTO>> GetByPatientIDAsync(
             int patientID,
             AppointmentDTO.enStatus? status = null,
             int pageSize = 10,
-            int offset = 0
-            )
+            int offset = 0,
+            CancellationToken cancellationToken = default)
         {
-            if (patientID <= 0) return new List<AppointmentDTO>();
+            if (patientID <= 0) return [];
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await AppointmentDAL.GetFilteredAppointmentDataAsync(
+            return await _appointmentDAL.GetFilteredAsync(
                 doctorID: null,
                 patientID: patientID,
-                status: (int?)status,
+                status: status,
                 pageSize: pageSize,
-                offset: offset);
+                offset: offset,
+                cancellationToken: cancellationToken);
         }
 
         public async Task<List<AppointmentDTO>> GetByDoctorAndPatientAsync(
@@ -194,47 +203,48 @@ namespace SimpleClinic.BusinessLogic
             int patientID,
             AppointmentDTO.enStatus? status = null,
             int pageSize = 10,
-            int offset = 0
-            )
+            int offset = 0,
+            CancellationToken cancellationToken = default)
         {
-            if (doctorID <= 0 || patientID <= 0) return new List<AppointmentDTO>();
+            if (doctorID <= 0 || patientID <= 0) return [];
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await AppointmentDAL.GetFilteredAppointmentDataAsync(
+            return await _appointmentDAL.GetFilteredAsync(
                 doctorID: doctorID,
                 patientID: patientID,
-                status: (int?)status,
+                status: status,
                 pageSize: pageSize,
-                offset: offset);
+                offset: offset,
+                cancellationToken: cancellationToken);
         }
 
-        public async Task<bool> ExistsByIDAsync(int appointmentID)
+        public async Task<bool> ExistsByIDAsync(int appointmentID, CancellationToken cancellationToken = default)
         {
             if (appointmentID <= 0) return false;
 
-            return await AppointmentDAL.IsAppointmentExistByIDAsync(appointmentID);
+            return await _appointmentDAL.ExistsByIDAsync(appointmentID, cancellationToken);
         }
 
-        public async Task<bool> ExistsByDoctorIDAsync(int doctorID)
+        public async Task<bool> ExistsByDoctorIDAsync(int doctorID, CancellationToken cancellationToken = default)
         {
             if (doctorID <= 0) return false;
 
-            return await AppointmentDAL.IsAppointmentExistByFilterAsync(doctorID, patientID: null);
+            return await _appointmentDAL.ExistsByFilterAsync(doctorID, patientID: null, cancellationToken);
         }
 
-        public async Task<bool> ExistsByPatientIDAsync(int patientID)
+        public async Task<bool> ExistsByPatientIDAsync(int patientID, CancellationToken cancellationToken = default)
         {
             if (patientID <= 0) return false;
 
-            return await AppointmentDAL.IsAppointmentExistByFilterAsync(doctorID:null, patientID);
+            return await _appointmentDAL.ExistsByFilterAsync(doctorID: null, patientID, cancellationToken);
         }
 
-        public async Task<bool> ExistsByDoctorAndPatientAsync(int doctorID, int patientID)
+        public async Task<bool> ExistsByDoctorAndPatientAsync(int doctorID, int patientID, CancellationToken cancellationToken = default)
         {
             if (doctorID <= 0 || patientID <= 0) return false;
 
-            return await AppointmentDAL.IsAppointmentExistByFilterAsync(doctorID, patientID);
+            return await _appointmentDAL.ExistsByFilterAsync(doctorID, patientID, cancellationToken);
         }
 
         private static void ValidateStatusTransition(AppointmentDTO existing, AppointmentDTO.enStatus newStatus)
@@ -242,9 +252,8 @@ namespace SimpleClinic.BusinessLogic
             if (!TryValidateStatusTransition(existing, newStatus, out string? errorMsg))
                 throw new InvalidOperationException(errorMsg);
         }
-
         private static bool TryValidateStatusTransition(
-            AppointmentDTO existing, 
+            AppointmentDTO existing,
             AppointmentDTO.enStatus newStatus,
             out string? errorMsg)
         {
@@ -291,7 +300,7 @@ namespace SimpleClinic.BusinessLogic
             return true;
         }
 
-        private async Task ValidateAppointmentAsync(AppointmentDTO appointment, bool isNew)
+        private async Task ValidateAppointmentAsync(AppointmentDTO appointment, bool isNew, CancellationToken cancellationToken)
         {
             if (appointment.PatientID <= 0)
                 throw new ArgumentException("Patient is required.");
@@ -308,12 +317,11 @@ namespace SimpleClinic.BusinessLogic
             if (isNew && appointment.AppointmentDateTime < DateTime.Now)
                 throw new ArgumentException("Appointment Date and Time cannot be in the past.");
 
-            if (await _patientBLL.GetByIDAsync(appointment.PatientID) == null)
+            if (await _patientBLL.GetByIDAsync(appointment.PatientID, cancellationToken) == null)
                 throw new KeyNotFoundException($"Patient with ID {appointment.PatientID} was not found.");
 
-            if (await _doctorBLL.GetByIDAsync(appointment.DoctorID) == null)
+            if (await _doctorBLL.GetByIDAsync(appointment.DoctorID, cancellationToken) == null)
                 throw new KeyNotFoundException($"Doctor with ID {appointment.DoctorID} was not found.");
         }
-
     }
 }
