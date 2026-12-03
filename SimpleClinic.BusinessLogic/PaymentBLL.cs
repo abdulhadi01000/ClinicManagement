@@ -1,20 +1,24 @@
-﻿using SimpleClinic.DTO;
-using SimpleClinic.DataAccess;
+﻿using SimpleClinic.BusinessLogic.Helpers;
 using SimpleClinic.BusinessLogic.Interfaces;
-using SimpleClinic.BusinessLogic.Helpers;
+using SimpleClinic.DataAccess;
+using SimpleClinic.DataAccess.Interfaces;
+using SimpleClinic.DTO;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class PaymentBLL(IAppointmentBLL appointmentBLL, IPaymentMethodBLL paymentMethodBLL) : IPaymentBLL
+    public class PaymentBLL(
+        IPaymentDAL paymentDAL,
+        IAppointmentBLL appointmentBLL,
+        IPaymentMethodBLL paymentMethodBLL) : IPaymentBLL
     {
+        private readonly IPaymentDAL _paymentDAL = paymentDAL ?? throw new ArgumentNullException(nameof(paymentDAL));
         private readonly IAppointmentBLL _appointmentBLL = appointmentBLL ?? throw new ArgumentNullException(nameof(appointmentBLL));
         private readonly IPaymentMethodBLL _paymentMethodBLL = paymentMethodBLL ?? throw new ArgumentNullException(nameof(paymentMethodBLL));
 
-        public async Task<int?> AddAsync(PaymentDTO payment)
+        public async Task<int?> AddAsync(PaymentDTO payment, CancellationToken cancellationToken = default)
         {
-            if (payment == null)
-                throw new ArgumentNullException(nameof(payment), "Payment data cannot be null.");
-
+            ArgumentNullException.ThrowIfNull(payment);
+            
             if (payment.Status == 0)
                 payment.Status = PaymentDTO.enStatus.Paid;
 
@@ -24,17 +28,17 @@ namespace SimpleClinic.BusinessLogic
             if (payment.PaymentDate == default)
                 payment.PaymentDate = DateTime.Now;
 
-            await ValidatePaymentAsync(payment, isNew: true);
+            await ValidatePaymentAsync(payment, isNew: true, cancellationToken);
 
-            return await PaymentDAL.AddPaymentAsync(payment);
+            return await _paymentDAL.AddAsync(payment, cancellationToken);
         }
 
-        public async Task<bool> UpdateAsync(PaymentDTO payment)
+        public async Task<bool> UpdateAsync(PaymentDTO payment, CancellationToken cancellationToken = default)
         {
             if (payment == null || payment.PaymentID <= 0)
-                throw new ArgumentException("Payment data cannot be null.", nameof(payment));
+                throw new ArgumentException("Invalid payment data or ID for update.", nameof(payment));
 
-            PaymentDTO? existing = await PaymentDAL.GetPaymentByIDAsync(payment.PaymentID) ??
+            PaymentDTO? existing = await _paymentDAL.GetByIDAsync(payment.PaymentID, cancellationToken) ??
                 throw new KeyNotFoundException($"Payment with ID {payment.PaymentID} was not found.");
 
             if (existing.Status != PaymentDTO.enStatus.Paid)
@@ -44,15 +48,15 @@ namespace SimpleClinic.BusinessLogic
                 throw new InvalidOperationException("Use VoidAsync or RefundAsync to change the payment status.");
 
             if (existing.AppointmentID != payment.AppointmentID)
-                throw new InvalidOperationException($"Cannot change the appointment associated with an existing payment.");
+                throw new InvalidOperationException("Cannot change the appointment associated with an existing payment.");
 
-            await ValidatePaymentAsync(payment, isNew: false);
+            await ValidatePaymentAsync(payment, isNew: false, cancellationToken);
 
-            return await PaymentDAL.UpdatePaymentAsync(payment);
+            return await _paymentDAL.UpdateAsync(payment, cancellationToken);
         }
 
 
-        public async Task<bool> UpdateStatusAsync(int paymentID, PaymentDTO.enStatus newStatus, string? reason = null)
+        public async Task<bool> UpdateStatusAsync(int paymentID, PaymentDTO.enStatus newStatus, string? reason = null,CancellationToken cancellationToken = default)
         {
             if (paymentID <= 0)
                 throw new ArgumentException("Invalid payment ID.", nameof(paymentID));
@@ -60,7 +64,7 @@ namespace SimpleClinic.BusinessLogic
             if (!Enum.IsDefined(newStatus))
                 throw new ArgumentException("Invalid payment status.", nameof(newStatus));
 
-            PaymentDTO? existing = await PaymentDAL.GetPaymentByIDAsync(paymentID) ??
+            PaymentDTO? existing = await _paymentDAL.GetByIDAsync(paymentID, cancellationToken) ??
                 throw new KeyNotFoundException($"Payment with ID {paymentID} was not found.");
 
             if (existing.Status == newStatus)
@@ -80,21 +84,21 @@ namespace SimpleClinic.BusinessLogic
                     formatedReason :
                     $"{existing.Notes}\n{formatedReason}";
 
-                ///TODO LATER: CHANGE THE HARD LEN TO GET MAX LEN FROM DTOs CLASS
-                if (existing.Notes.Length > 200) existing.Notes = existing.Notes[..200];
+                if (existing.Notes.Length > PaymentDTO.MaxNotesLength)
+                    existing.Notes = existing.Notes[..PaymentDTO.MaxNotesLength];
 
                 existing.Status = newStatus;
-                return await PaymentDAL.UpdatePaymentAsync(existing);
+                return await _paymentDAL.UpdateAsync(existing, cancellationToken);
             }
 
-            return await PaymentDAL.UpdatePaymentStatusAsync(paymentID, (int)newStatus);
+            return await _paymentDAL.UpdateStatusAsync(paymentID, newStatus, cancellationToken);
         }
 
-        public async Task<bool> VoidAsync(int paymentID, string reason) =>
-           await UpdateStatusAsync(paymentID, PaymentDTO.enStatus.Voided, reason);
+        public async Task<bool> VoidAsync(int paymentID, string reason, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(paymentID, PaymentDTO.enStatus.Voided, reason, cancellationToken);
 
-        public async Task<bool> RefundAsync(int paymentID, string? reason = null) =>
-           await UpdateStatusAsync(paymentID, PaymentDTO.enStatus.Refunded, reason);
+        public async Task<bool> RefundAsync(int paymentID, string? reason = null, CancellationToken cancellationToken = default) =>
+            await UpdateStatusAsync(paymentID, PaymentDTO.enStatus.Refunded, reason, cancellationToken);
 
         public bool CanTransitionTo(PaymentDTO payment, PaymentDTO.enStatus newStatus, out string? reason)
         {
@@ -113,21 +117,20 @@ namespace SimpleClinic.BusinessLogic
             return TryValidateStatusTransition(payment, newStatus, out reason);
         }
 
-
-        public async Task<PaymentDTO?> GetByIDAsync(int paymentID)
+        public async Task<PaymentDTO?> GetByIDAsync(int paymentID, CancellationToken cancellationToken = default)
         {
             if (paymentID <= 0)
                 return null;
 
-            return await PaymentDAL.GetPaymentByIDAsync(paymentID);
+            return await _paymentDAL.GetByIDAsync(paymentID, cancellationToken);
         }
-        
-        public async Task<List<PaymentDTO>> GetAllAsync(int pageSize = 10, int offset = 0)
+
+        public async Task<List<PaymentDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await PaymentDAL.GetAllPaymentsAsync(pageSize, offset);
+            return await _paymentDAL.GetAllAsync(pageSize, offset, cancellationToken);
         }
 
 
@@ -154,7 +157,7 @@ namespace SimpleClinic.BusinessLogic
             return true;
         }
 
-        private async Task ValidatePaymentAsync(PaymentDTO payment, bool isNew)
+        private async Task ValidatePaymentAsync(PaymentDTO payment, bool isNew, CancellationToken cancellationToken)
         {
             if (payment.AppointmentID <= 0)
                 throw new ArgumentException("Appointment ID is required.");
@@ -163,25 +166,20 @@ namespace SimpleClinic.BusinessLogic
                 throw new ArgumentException("Payment method is required.");
 
             if (payment.AmountPaid <= 0)
-
                 throw new ArgumentException("Amount paid must be greater than zero.");
 
             if (payment.PaymentDate > DateTime.Now)
                 throw new ArgumentException("Payment date cannot be in the future.");
 
-            payment.Notes = string.IsNullOrWhiteSpace(payment.Notes) ? null : payment.Notes.NormalizeSpaces();
+            payment.Notes = ValidationHelper.ValidateOptionalString(payment.Notes, "Notes", PaymentDTO.MaxNotesLength, trimOnly: false);
 
-            ///TODO: CHECK IF NOTES LENGTH UNDER THE LIMIT AFTER ADDING MAX LEN TO EVERY DTO CLASS
-            if (payment.Notes?.Length > 200)
-                throw new ArgumentException("Notes cannot exceed 200 characters."); 
-
-            AppointmentDTO? appointment = await _appointmentBLL.GetByIDAsync(payment.AppointmentID) ??
+            AppointmentDTO? appointment = await _appointmentBLL.GetByIDAsync(payment.AppointmentID, cancellationToken) ??
                 throw new KeyNotFoundException($"Appointment with ID {payment.AppointmentID} was not found.");
 
             if (isNew && appointment.Status is AppointmentDTO.enStatus.Canceled or AppointmentDTO.enStatus.NoShow)
                 throw new InvalidOperationException($"Cannot record a payment for an appointment with status '{appointment.Status}'.");
 
-            if (await _paymentMethodBLL.GetByIDAsync(payment.PaymentMethodID) == null)
+            if (await _paymentMethodBLL.GetByIDAsync(payment.PaymentMethodID, cancellationToken) == null)
                 throw new KeyNotFoundException($"Payment method with ID {payment.PaymentMethodID} was not found.");
         }
     }

@@ -1,272 +1,259 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class PaymentDAL
+    public class PaymentDAL(string? connectionString = null) : IPaymentDAL
     {
-        public static async Task<int> AddPaymentAsync(PaymentDTO payment)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+
+        public async Task<int?> AddAsync(PaymentDTO payment, CancellationToken cancellationToken = default)
         {
-            int newPaymentID = -1;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Payment_Add", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Payment_Add", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = payment.AppointmentID;
-                    cmd.Parameters.Add("@PaymentDate", SqlDbType.DateTime).Value = payment.PaymentDate;
-                    cmd.Parameters.Add("@PaymentMethodID", SqlDbType.Int).Value = payment.PaymentMethodID;
-                    cmd.Parameters.Add("@AmountPaid", SqlDbType.Money).Value = payment.AmountPaid;
-                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)payment.Status;
-                    cmd.Parameters.Add("@Notes", SqlDbType.NVarChar).Value = (object?)payment.Notes ?? DBNull.Value;
+            AddPaymentParameters(cmd, payment);
 
-                    SqlParameter outID = new SqlParameter("@NewPaymentID", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(outID);
+            SqlParameter outID = new("@NewPaymentID", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(outID);
 
-                    await conn.OpenAsync();
-                    await cmd.ExecuteNonQueryAsync();
+            await conn.OpenAsync(cancellationToken);
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-                    if (outID.Value != DBNull.Value)
-                    {
-                        newPaymentID = Convert.ToInt32(outID.Value);
-                    }
-                }
-            }
-            return newPaymentID;
+            return outID.Value != DBNull.Value ? Convert.ToInt32(outID.Value) : null;
         }
 
-        public static async Task<bool> UpdatePaymentAsync(PaymentDTO payment)
+        public async Task<bool> UpdateAsync(PaymentDTO payment, CancellationToken cancellationToken = default)
         {
-            int rowsAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Payment_Update", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Payment_Update", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = payment.PaymentID;
-                    cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = payment.AppointmentID;
-                    cmd.Parameters.Add("@PaymentDate", SqlDbType.DateTime).Value = payment.PaymentDate;
-                    cmd.Parameters.Add("@PaymentMethodID", SqlDbType.Int).Value = payment.PaymentMethodID;
-                    cmd.Parameters.Add("@AmountPaid", SqlDbType.Money).Value = payment.AmountPaid;
-                    cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)payment.Status;
-                    cmd.Parameters.Add("@Notes", SqlDbType.NVarChar).Value = (object?)payment.Notes ?? DBNull.Value;
+            cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = payment.PaymentID;
+            AddPaymentParameters(cmd, payment);
 
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-                    await conn.OpenAsync();
-                    rowsAffected = await cmd.ExecuteNonQueryAsync();
-                }
-            }
+            return rowsAffected > 0;
+        }
+        
+        public async Task<bool> UpdateStatusAsync(int paymentID, PaymentDTO.enStatus status, CancellationToken cancellationToken = default)
+        {
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Payment_UpdateStatus", conn)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = paymentID;
+            cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)status;
+
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
+
             return rowsAffected > 0;
         }
 
-        public static async Task<PaymentDTO?> GetPaymentByIDAsync(int paymentID)
+        public async Task<PaymentDTO?> GetByIDAsync(int paymentID, CancellationToken cancellationToken = default)
         {
-            PaymentDTO? payment = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Payment_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Payment_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PaymentID", paymentID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = paymentID;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        if (await reader.ReadAsync())
-                        {
-                            var ordinals = GetPaymentOrdinals(reader);
-                            payment = MapReaderToPaymentDTO(reader, ordinals);
-                        }
-                    }
-                }
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
+
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                PaymentOrdinals ord = GetPaymentOrdinals(reader);
+                return MapReaderToPaymentDTO(reader, ord);
             }
-            return payment;
+
+            return null;
         }
 
-        public static async Task<List<PaymentDTO>> GetAllPaymentsAsync(int pageSize = 10, int offset = 0)
+        public async Task<List<PaymentDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<PaymentDTO> paymentList = new List<PaymentDTO>();
+            List<PaymentDTO> paymentList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Payment_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Payment_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        if (!reader.HasRows)
-                            return new List<PaymentDTO>();
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        var ordinals = GetPaymentOrdinals(reader);
-
-                        while (await reader.ReadAsync())
-                        {
-                            paymentList.Add(MapReaderToPaymentDTO(reader, ordinals));
-                        }
-                    }
-                }
+            PaymentOrdinals ord = GetPaymentOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                paymentList.Add(MapReaderToPaymentDTO(reader, ord));
             }
+
             return paymentList;
         }
 
-        public static async Task<bool> UpdatePaymentStatusAsync(int paymentID, int status)
-        {
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
-            using (SqlCommand cmd = new SqlCommand("usp_Payment_UpdateStatus", conn))
-            {
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("@PaymentID", SqlDbType.Int).Value = paymentID;
-                cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)status;
-
-                await conn.OpenAsync();
-                int rowAffected = await cmd.ExecuteNonQueryAsync();
-
-                return rowAffected > 0;
-            }
-        }
 
         #region Helper Methods for Mapping & Ordinals
 
-        private class PaymentOrdinals
+        private static void AddPaymentParameters(SqlCommand cmd, PaymentDTO payment)
         {
+            cmd.Parameters.Add("@AppointmentID", SqlDbType.Int).Value = payment.AppointmentID;
+            cmd.Parameters.Add("@PaymentDate", SqlDbType.DateTime).Value = payment.PaymentDate;
+            cmd.Parameters.Add("@PaymentMethodID", SqlDbType.Int).Value = payment.PaymentMethodID;
+            cmd.Parameters.Add("@AmountPaid", SqlDbType.Money).Value = payment.AmountPaid;
+            cmd.Parameters.Add("@Status", SqlDbType.Int).Value = (int)payment.Status;
+            cmd.Parameters.Add("@Notes", SqlDbType.NVarChar).Value = (object?)payment.Notes ?? DBNull.Value;
+        }
+
+        private readonly record struct PaymentOrdinals
+        (
             // Payment Base
-            public int PaymentID { get; set; }
-            public int PaymentDate { get; set; }
-            public int AmountPaid { get; set; }
-            public int Notes { get; set; }
-            public int PaymentStatus { get; set; }
+            int PaymentIDOrd,
+            int PaymentDateOrd,
+            int AmountPaidOrd,
+            int NotesOrd,
+            int PaymentStatusOrd,
 
             // Payment Method
-            public int PaymentMethodID { get; set; }
-            public int MethodName { get; set; }
+            int PaymentMethodIDOrd,
+            int MethodNameOrd,
 
             // Appointment Base
-            public int AppointmentID { get; set; }
-            public int AppointmentStatus { get; set; }
-            public int AppointmentDateTime { get; set; }
+            int AppointmentIDOrd,
+            int AppointmentStatusOrd,
+            int AppointmentDateTimeOrd,
 
             // Doctor Data
-            public int DoctorID { get; set; }
-            public int DoctorIsActive { get; set; }
-            public int SpecializationID { get; set; }
-            public int SpecializationName { get; set; }
-            public int DoctorPersonID { get; set; }
-            public int DoctorFirstName { get; set; }
-            public int DoctorSecondName { get; set; }
-            public int DoctorLastName { get; set; }
-            public int DoctorNationalNo { get; set; }
-            public int DoctorBirthDate { get; set; }
-            public int DoctorGender { get; set; }
-            public int DoctorPhone { get; set; }
-            public int DoctorEmail { get; set; }
-            public int DoctorAddress { get; set; }
-            public int DoctorCountryID { get; set; }
-            public int DoctorCountryName { get; set; }
+            int DoctorIDOrd,
+            int DoctorIsActiveOrd,
+            int SpecializationIDOrd,
+            int SpecializationNameOrd,
+            int DoctorPersonIDOrd,
+            int DoctorFirstNameOrd,
+            int DoctorSecondNameOrd,
+            int DoctorLastNameOrd,
+            int DoctorNationalNoOrd,
+            int DoctorBirthDateOrd,
+            int DoctorGenderOrd,
+            int DoctorPhoneOrd,
+            int DoctorEmailOrd,
+            int DoctorAddressOrd,
+            int DoctorCountryIDOrd,
+            int DoctorCountryNameOrd,
 
             // Patient Data
-            public int PatientID { get; set; }
-            public int PatientIsActive { get; set; }
-            public int PatientPersonID { get; set; }
-            public int PatientFirstName { get; set; }
-            public int PatientSecondName { get; set; }
-            public int PatientLastName { get; set; }
-            public int PatientNationalNo { get; set; }
-            public int PatientBirthDate { get; set; }
-            public int PatientGender { get; set; }
-            public int PatientPhone { get; set; }
-            public int PatientEmail { get; set; }
-            public int PatientAddress { get; set; }
-            public int PatientCountryID { get; set; }
-            public int PatientCountryName { get; set; }
-        }
+            int PatientIDOrd,
+            int PatientIsActiveOrd,
+            int PatientPersonIDOrd,
+            int PatientFirstNameOrd,
+            int PatientSecondNameOrd,
+            int PatientLastNameOrd,
+            int PatientNationalNoOrd,
+            int PatientBirthDateOrd,
+            int PatientGenderOrd,
+            int PatientPhoneOrd,
+            int PatientEmailOrd,
+            int PatientAddressOrd,
+            int PatientCountryIDOrd,
+            int PatientCountryNameOrd
+        );
 
         private static PaymentOrdinals GetPaymentOrdinals(SqlDataReader reader)
         {
             return new PaymentOrdinals
-            {
-                PaymentID = reader.GetOrdinal("PaymentID"),
-                PaymentDate = reader.GetOrdinal("PaymentDate"),
-                AmountPaid = reader.GetOrdinal("AmountPaid"),
-                Notes = reader.GetOrdinal("Notes"),
-                PaymentStatus = reader.GetOrdinal("PaymentStatus"),
+            (
+                PaymentIDOrd: reader.GetOrdinal("PaymentID"),
+                PaymentDateOrd: reader.GetOrdinal("PaymentDate"),
+                AmountPaidOrd: reader.GetOrdinal("AmountPaid"),
+                NotesOrd: reader.GetOrdinal("Notes"),
+                PaymentStatusOrd: reader.GetOrdinal("PaymentStatus"),
 
-                PaymentMethodID = reader.GetOrdinal("PaymentMethodID"),
-                MethodName = reader.GetOrdinal("PaymentMethodName"),
+                PaymentMethodIDOrd: reader.GetOrdinal("PaymentMethodID"),
+                MethodNameOrd: reader.GetOrdinal("PaymentMethodName"),
 
-                AppointmentID = reader.GetOrdinal("AppointmentID"),
-                AppointmentStatus = reader.GetOrdinal("AppointmentStatus"),
-                AppointmentDateTime = reader.GetOrdinal("AppointmentDateTime"),
+                AppointmentIDOrd: reader.GetOrdinal("AppointmentID"),
+                AppointmentStatusOrd: reader.GetOrdinal("AppointmentStatus"),
+                AppointmentDateTimeOrd: reader.GetOrdinal("AppointmentDateTime"),
 
-                DoctorID = reader.GetOrdinal("DoctorID"),
-                DoctorIsActive = reader.GetOrdinal("DoctorIsActive"),
-                SpecializationID = reader.GetOrdinal("SpecializationID"),
-                SpecializationName = reader.GetOrdinal("SpecializationName"),
-                DoctorPersonID = reader.GetOrdinal("DoctorPersonID"),
-                DoctorFirstName = reader.GetOrdinal("DoctorFirstName"),
-                DoctorSecondName = reader.GetOrdinal("DoctorSecondName"),
-                DoctorLastName = reader.GetOrdinal("DoctorLastName"),
-                DoctorNationalNo = reader.GetOrdinal("DoctorNationalNo"),
-                DoctorBirthDate = reader.GetOrdinal("DoctorBirthDate"),
-                DoctorGender = reader.GetOrdinal("DoctorGender"),
-                DoctorPhone = reader.GetOrdinal("DoctorPhone"),
-                DoctorEmail = reader.GetOrdinal("DoctorEmail"),
-                DoctorAddress = reader.GetOrdinal("DoctorAddress"),
-                DoctorCountryID = reader.GetOrdinal("DoctorCountryID"),
-                DoctorCountryName = reader.GetOrdinal("DoctorCountryName"),
+                DoctorIDOrd: reader.GetOrdinal("DoctorID"),
+                DoctorIsActiveOrd: reader.GetOrdinal("DoctorIsActive"),
+                SpecializationIDOrd: reader.GetOrdinal("SpecializationID"),
+                SpecializationNameOrd: reader.GetOrdinal("SpecializationName"),
+                DoctorPersonIDOrd: reader.GetOrdinal("DoctorPersonID"),
+                DoctorFirstNameOrd: reader.GetOrdinal("DoctorFirstName"),
+                DoctorSecondNameOrd: reader.GetOrdinal("DoctorSecondName"),
+                DoctorLastNameOrd: reader.GetOrdinal("DoctorLastName"),
+                DoctorNationalNoOrd: reader.GetOrdinal("DoctorNationalNo"),
+                DoctorBirthDateOrd: reader.GetOrdinal("DoctorBirthDate"),
+                DoctorGenderOrd: reader.GetOrdinal("DoctorGender"),
+                DoctorPhoneOrd: reader.GetOrdinal("DoctorPhone"),
+                DoctorEmailOrd: reader.GetOrdinal("DoctorEmail"),
+                DoctorAddressOrd: reader.GetOrdinal("DoctorAddress"),
+                DoctorCountryIDOrd: reader.GetOrdinal("DoctorCountryID"),
+                DoctorCountryNameOrd: reader.GetOrdinal("DoctorCountryName"),
 
-                PatientID = reader.GetOrdinal("PatientID"),
-                PatientIsActive = reader.GetOrdinal("PatientIsActive"),
-                PatientPersonID = reader.GetOrdinal("PatientPersonID"),
-                PatientFirstName = reader.GetOrdinal("PatientFirstName"),
-                PatientSecondName = reader.GetOrdinal("PatientSecondName"),
-                PatientLastName = reader.GetOrdinal("PatientLastName"),
-                PatientNationalNo = reader.GetOrdinal("PatientNationalNo"),
-                PatientBirthDate = reader.GetOrdinal("PatientBirthDate"),
-                PatientGender = reader.GetOrdinal("PatientGender"),
-                PatientPhone = reader.GetOrdinal("PatientPhone"),
-                PatientEmail = reader.GetOrdinal("PatientEmail"),
-                PatientAddress = reader.GetOrdinal("PatientAddress"),
-                PatientCountryID = reader.GetOrdinal("PatientCountryID"),
-                PatientCountryName = reader.GetOrdinal("PatientCountryName")
-            };
+                PatientIDOrd: reader.GetOrdinal("PatientID"),
+                PatientIsActiveOrd: reader.GetOrdinal("PatientIsActive"),
+                PatientPersonIDOrd: reader.GetOrdinal("PatientPersonID"),
+                PatientFirstNameOrd: reader.GetOrdinal("PatientFirstName"),
+                PatientSecondNameOrd: reader.GetOrdinal("PatientSecondName"),
+                PatientLastNameOrd: reader.GetOrdinal("PatientLastName"),
+                PatientNationalNoOrd: reader.GetOrdinal("PatientNationalNo"),
+                PatientBirthDateOrd: reader.GetOrdinal("PatientBirthDate"),
+                PatientGenderOrd: reader.GetOrdinal("PatientGender"),
+                PatientPhoneOrd: reader.GetOrdinal("PatientPhone"),
+                PatientEmailOrd: reader.GetOrdinal("PatientEmail"),
+                PatientAddressOrd: reader.GetOrdinal("PatientAddress"),
+                PatientCountryIDOrd: reader.GetOrdinal("PatientCountryID"),
+                PatientCountryNameOrd: reader.GetOrdinal("PatientCountryName")
+            );
         }
 
         private static PaymentDTO MapReaderToPaymentDTO(SqlDataReader reader, PaymentOrdinals ord)
         {
-            int docCountryID = reader.GetInt32(ord.DoctorCountryID);
-            int specializationID = reader.GetInt32(ord.SpecializationID);
-            int patCountryID = reader.GetInt32(ord.PatientCountryID);
+            int docCountryID = reader.GetInt32(ord.DoctorCountryIDOrd);
+            int specializationID = reader.GetInt32(ord.SpecializationIDOrd);
+            int patCountryID = reader.GetInt32(ord.PatientCountryIDOrd);
 
-            int doctorID = reader.GetInt32(ord.DoctorID);
-            int patientID = reader.GetInt32(ord.PatientID);
-            int appointmentID = reader.GetInt32(ord.AppointmentID);
-            int paymentMethodID = reader.GetInt32(ord.PaymentMethodID);
+            int doctorID = reader.GetInt32(ord.DoctorIDOrd);
+            int patientID = reader.GetInt32(ord.PatientIDOrd);
+            int appointmentID = reader.GetInt32(ord.AppointmentIDOrd);
+            int paymentMethodID = reader.GetInt32(ord.PaymentMethodIDOrd);
 
             return new PaymentDTO
             {
-                PaymentID = reader.GetInt32(ord.PaymentID),
+                PaymentID = reader.GetInt32(ord.PaymentIDOrd),
                 AppointmentID = appointmentID,
                 PaymentMethodID = paymentMethodID,
-                PaymentDate = reader.GetDateTime(ord.PaymentDate),
-                AmountPaid = reader.GetDecimal(ord.AmountPaid),
-                Notes = reader.IsDBNull(ord.Notes) ? null : reader.GetString(ord.Notes),
-                Status = (PaymentDTO.enStatus)reader.GetInt32(ord.PaymentStatus),
+                PaymentDate = reader.GetDateTime(ord.PaymentDateOrd),
+                AmountPaid = reader.GetDecimal(ord.AmountPaidOrd),
+                Notes = reader.IsDBNull(ord.NotesOrd) ? null : reader.GetString(ord.NotesOrd),
+                Status = (PaymentDTO.enStatus)reader.GetInt32(ord.PaymentStatusOrd),
                 PaymentMethod = new PaymentMethodDTO
                 {
                     PaymentMethodID = paymentMethodID,
-                    MethodName = reader.GetString(ord.MethodName)
+                    MethodName = reader.GetString(ord.MethodNameOrd)
                 },
 
                 Appointment = new AppointmentDTO
@@ -274,57 +261,57 @@ namespace SimpleClinic.DataAccess
                     AppointmentID = appointmentID,
                     DoctorID = doctorID,
                     PatientID = patientID,
-                    AppointmentDateTime = reader.GetDateTime(ord.AppointmentDateTime),
-                    Status = (AppointmentDTO.enStatus)reader.GetInt32(ord.AppointmentStatus),
+                    AppointmentDateTime = reader.GetDateTime(ord.AppointmentDateTimeOrd),
+                    Status = (AppointmentDTO.enStatus)reader.GetInt32(ord.AppointmentStatusOrd),
 
                     Doctor = new DoctorDTO
                     {
                         DoctorID = doctorID,
-                        PersonID = reader.GetInt32(ord.DoctorPersonID),
-                        FirstName = reader.GetString(ord.DoctorFirstName),
-                        SecondName = reader.GetString(ord.DoctorSecondName),
-                        LastName = reader.GetString(ord.DoctorLastName),
-                        NationalNo = reader.GetString(ord.DoctorNationalNo),
+                        PersonID = reader.GetInt32(ord.DoctorPersonIDOrd),
+                        FirstName = reader.GetString(ord.DoctorFirstNameOrd),
+                        SecondName = reader.GetString(ord.DoctorSecondNameOrd),
+                        LastName = reader.GetString(ord.DoctorLastNameOrd),
+                        NationalNo = reader.GetString(ord.DoctorNationalNoOrd),
                         CountryID = docCountryID,
                         Country = new CountryDTO
                         {
                             CountryID = docCountryID,
-                            CountryName = reader.GetString(ord.DoctorCountryName)
+                            CountryName = reader.GetString(ord.DoctorCountryNameOrd)
                         },
-                        BirthDate = reader.GetDateTime(ord.DoctorBirthDate),
-                        Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGender),
-                        Phone = reader.GetString(ord.DoctorPhone),
-                        Email = reader.IsDBNull(ord.DoctorEmail) ? null : reader.GetString(ord.DoctorEmail),
-                        Address = reader.IsDBNull(ord.DoctorAddress) ? null : reader.GetString(ord.DoctorAddress),
-                        IsActive = reader.GetBoolean(ord.DoctorIsActive),
+                        BirthDate = reader.GetDateTime(ord.DoctorBirthDateOrd),
+                        Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGenderOrd),
+                        Phone = reader.GetString(ord.DoctorPhoneOrd),
+                        Email = reader.IsDBNull(ord.DoctorEmailOrd) ? null : reader.GetString(ord.DoctorEmailOrd),
+                        Address = reader.IsDBNull(ord.DoctorAddressOrd) ? null : reader.GetString(ord.DoctorAddressOrd),
+                        IsActive = reader.GetBoolean(ord.DoctorIsActiveOrd),
                         SpecializationID = specializationID,
                         Specialization = new SpecializationDTO
                         {
                             SpecializationID = specializationID,
-                            SpecializationName = reader.GetString(ord.SpecializationName)
+                            SpecializationName = reader.GetString(ord.SpecializationNameOrd)
                         }
                     },
 
                     Patient = new PatientDTO
                     {
                         PatientID = patientID,
-                        PersonID = reader.GetInt32(ord.PatientPersonID),
-                        FirstName = reader.GetString(ord.PatientFirstName),
-                        SecondName = reader.GetString(ord.PatientSecondName),
-                        LastName = reader.GetString(ord.PatientLastName),
-                        NationalNo = reader.GetString(ord.PatientNationalNo),
+                        PersonID = reader.GetInt32(ord.PatientPersonIDOrd),
+                        FirstName = reader.GetString(ord.PatientFirstNameOrd),
+                        SecondName = reader.GetString(ord.PatientSecondNameOrd),
+                        LastName = reader.GetString(ord.PatientLastNameOrd),
+                        NationalNo = reader.GetString(ord.PatientNationalNoOrd),
                         CountryID = patCountryID,
                         Country = new CountryDTO
                         {
                             CountryID = patCountryID,
-                            CountryName = reader.GetString(ord.PatientCountryName)
+                            CountryName = reader.GetString(ord.PatientCountryNameOrd)
                         },
-                        BirthDate = reader.GetDateTime(ord.PatientBirthDate),
-                        Gender = (PersonDTO.enGender)reader.GetByte(ord.PatientGender),
-                        Phone = reader.GetString(ord.PatientPhone),
-                        Email = reader.IsDBNull(ord.PatientEmail) ? null : reader.GetString(ord.PatientEmail),
-                        Address = reader.IsDBNull(ord.PatientAddress) ? null : reader.GetString(ord.PatientAddress),
-                        IsActive = reader.GetBoolean(ord.PatientIsActive)
+                        BirthDate = reader.GetDateTime(ord.PatientBirthDateOrd),
+                        Gender = (PersonDTO.enGender)reader.GetByte(ord.PatientGenderOrd),
+                        Phone = reader.GetString(ord.PatientPhoneOrd),
+                        Email = reader.IsDBNull(ord.PatientEmailOrd) ? null : reader.GetString(ord.PatientEmailOrd),
+                        Address = reader.IsDBNull(ord.PatientAddressOrd) ? null : reader.GetString(ord.PatientAddressOrd),
+                        IsActive = reader.GetBoolean(ord.PatientIsActiveOrd)
                     }
                 }
             };
