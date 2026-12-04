@@ -1,98 +1,89 @@
-﻿using SimpleClinic.DTO;
-using SimpleClinic.DataAccess;
-using SimpleClinic.BusinessLogic.Helpers;
-using SimpleClinic.BusinessLogic.Interfaces;
-using System.Transactions;
+﻿using SimpleClinic.BusinessLogic.Interfaces;
+using SimpleClinic.DataAccess.Interfaces;
+using SimpleClinic.DTO;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class DoctorBLL : IDoctorBLL
+    public class DoctorBLL(IDoctorDAL doctorDAL, IPersonBLL personBLL) : IDoctorBLL
     {
-        private readonly IPersonBLL _personBLL;
+        private readonly IDoctorDAL _doctorDAL = doctorDAL ?? throw new ArgumentNullException(nameof(doctorDAL));
+        private readonly IPersonBLL _personBLL = personBLL ?? throw new ArgumentNullException(nameof(personBLL));
 
-        public DoctorBLL(IPersonBLL personBLL)
-        {
-            _personBLL = personBLL ?? throw new ArgumentNullException(nameof(personBLL));
-        }
 
-        public async Task<int?> AddAsync(DoctorDTO doctor)
+        public async Task<int?> AddAsync(DoctorDTO doctor, CancellationToken cancellationToken = default)
         {
             ValidateDoctor(doctor);
 
-            using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            if (doctor.PersonID > 0)
             {
-                if (doctor.PersonID > 0)
-                {
-                    if (!await _personBLL.UpdateAsync(doctor))
-                        throw new KeyNotFoundException($"Person with ID {doctor.PersonID} was not found.");
-                }
-                else
-                {
-                    int? newPersonID = await _personBLL.AddAsync(doctor);
+                if (!await _personBLL.UpdateAsync(doctor, cancellationToken))
+                    throw new KeyNotFoundException($"Person with ID {doctor.PersonID} was not found.");
+            }
+            else
+            {
+                int? newPersonID = await _personBLL.AddAsync(doctor, cancellationToken);
+                if (newPersonID == null || newPersonID <= 0)
+                    throw new InvalidOperationException("Failed to save person details for the doctor.");
 
-                    if (newPersonID == null || newPersonID <= 0)
-                        throw new InvalidOperationException("Failed to save person details for the doctor.");
-                    
-                    doctor.PersonID = newPersonID.Value;
-                }
-                int? newDoctorID = await DoctorDAL.AddDoctorAsync(doctor);
-                if (newDoctorID == null || newDoctorID <= 0)
-                    throw new InvalidOperationException("Failed to save doctor details.");
-
-                scope.Complete();
-                return newDoctorID;
+                doctor.PersonID = newPersonID.Value;
             }
 
+            int? newDoctorID = await _doctorDAL.AddAsync(doctor, cancellationToken);
+            if (newDoctorID == null || newDoctorID <= 0)
+                throw new InvalidOperationException("Failed to save doctor details.");
+
+            scope.Complete();
+            return newDoctorID;
         }
 
-        public async Task<bool> UpdateAsync(DoctorDTO doctor)
+        public async Task<bool> UpdateAsync(DoctorDTO doctor, CancellationToken cancellationToken = default)
         {
-            if (doctor == null || doctor.DoctorID <= 0 || doctor.PersonID <= 0)
+            ArgumentNullException.ThrowIfNull(doctor);
+            if (doctor.DoctorID <= 0 || doctor.PersonID <= 0)
                 throw new ArgumentException("Invalid Doctor ID or Person ID for update.");
 
             ValidateDoctor(doctor);
 
-            using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                bool isPersonUpdated = await _personBLL.UpdateAsync(doctor);
-                if (!isPersonUpdated)
-                    return false;
+            using TransactionScope scope = new(TransactionScopeAsyncFlowOption.Enabled);
 
-                bool isDoctorUpdated = await DoctorDAL.UpdateDoctorAsync(doctor);
-                if (!isDoctorUpdated)
-                    return false;
+            bool isPersonUpdated = await _personBLL.UpdateAsync(doctor, cancellationToken);
+            if (!isPersonUpdated)
+                return false;
 
-                scope.Complete();
-                return true;
-            }
+            bool isDoctorUpdated = await _doctorDAL.UpdateAsync(doctor, cancellationToken);
+            if (!isDoctorUpdated)
+                return false;
+
+            scope.Complete();
+            return true;
         }
 
-        public async Task<DoctorDTO?> GetByIDAsync(int doctorID)
+        public async Task<bool> DeleteAsync(int doctorID, CancellationToken cancellationToken = default)
+        {
+            if (doctorID <= 0) return false;
+
+            return await _doctorDAL.DeleteAsync(doctorID, cancellationToken);
+        }
+
+        public async Task<DoctorDTO?> GetByIDAsync(int doctorID, CancellationToken cancellationToken = default)
         {
             if (doctorID <= 0) return null;
 
-            return await DoctorDAL.GetDoctorDataByIDAsync(doctorID);
+            return await _doctorDAL.GetByIDAsync(doctorID, cancellationToken);
         }
 
-        public async Task<List<DoctorDTO>> GetAllAsync(bool? isActive, int pageSize = 10, int offset = 0)
+        public async Task<List<DoctorDTO>> GetAllAsync(bool? isActive = null, int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
             if (pageSize <= 0) pageSize = 10;
             if (offset < 0) offset = 0;
 
-            return await DoctorDAL.GetAllDoctorDataAsync(isActive, pageSize, offset);
-        }
-
-        public async Task<bool> DeleteAsync(int doctorID)
-        {
-            if (doctorID <= 0) return false;
-
-            return await DoctorDAL.DeleteDoctorAsync(doctorID);
+            return await _doctorDAL.GetAllAsync(isActive, pageSize, offset, cancellationToken);
         }
 
         private static void ValidateDoctor(DoctorDTO doctor)
         {
-            if (doctor == null)
-                throw new ArgumentNullException(nameof(doctor), "Doctor data cannot be null.");
+            ArgumentNullException.ThrowIfNull(doctor);
 
             if (doctor.SpecializationID <= 0)
                 throw new ArgumentException("Specialization is required.");

@@ -1,4 +1,10 @@
 <Solution>
+  <Folder Name="/Docs/">
+    <File Path="Docs/architecture.drawio" />
+    <File Path="Docs/architecture.svg" />
+    <File Path="Docs/database-schema.svg" />
+    <File Path="Docs/SimpleClinic.drawio" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
     <File Path="Directory.Packages.props" />

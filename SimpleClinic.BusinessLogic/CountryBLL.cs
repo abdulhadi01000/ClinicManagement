@@ -1,21 +1,23 @@
 ﻿using SimpleClinic.BusinessLogic.Interfaces;
-using SimpleClinic.DataAccess;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class CountryBLL : ICountryBLL
+    public class CountryBLL(ICountryDAL countryDAL) : ICountryBLL
     {
-        public async Task<CountryDTO?> GetByIDAsync(int countryID)
+        private readonly ICountryDAL _countryDAL = countryDAL ?? throw new ArgumentNullException(nameof(countryDAL));
+
+        public async Task<CountryDTO?> GetByIDAsync(int countryID, CancellationToken cancellationToken = default)
         {
             if (countryID <= 0) return null;
 
-            return await CountryDAL.GetCountryDataByIDAsync(countryID);
+            return await _countryDAL.GetByIDAsync(countryID, cancellationToken);
         }
 
-        public async Task<List<CountryDTO>> GetAllAsync()
+        public async Task<List<CountryDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return await CountryDAL.GetAllCountryDataAsync();
+            return await _countryDAL.GetAllAsync(cancellationToken);
         }
     }
 }

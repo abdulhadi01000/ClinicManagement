@@ -1,107 +1,103 @@
-﻿using SimpleClinic.DTO;
-using SimpleClinic.DataAccess;
+﻿using SimpleClinic.BusinessLogic.Helpers;
 using SimpleClinic.BusinessLogic.Interfaces;
-using SimpleClinic.BusinessLogic.Helpers;
+using SimpleClinic.DataAccess.Interfaces;
+using SimpleClinic.DTO;
 
 namespace SimpleClinic.BusinessLogic
 {
-    public class MedicalRecordBLL(IAppointmentBLL appointmentBLL) : IMedicalRecordBLL
+    public class MedicalRecordBLL(
+        IMedicalRecordDAL medicalRecordDAL,
+        IAppointmentBLL appointmentBLL) : IMedicalRecordBLL
     {
+        private readonly IMedicalRecordDAL _medicalRecordDAL = medicalRecordDAL ?? throw new ArgumentNullException(nameof(medicalRecordDAL));
         private readonly IAppointmentBLL _appointmentBLL = appointmentBLL ?? throw new ArgumentNullException(nameof(appointmentBLL));
 
-        public async Task<int?> AddAsync(MedicalRecordDTO medicalRecord)
+        public async Task<MedicalRecordDTO?> GetByIDAsync(int medicalRecordID, CancellationToken cancellationToken = default)
         {
-            if (medicalRecord == null)
-                throw new ArgumentNullException(nameof(medicalRecord), "Medical record data cannot be null.");
+            if (medicalRecordID <= 0)
+                return null;
 
-            await ValidateMedicalRecord(medicalRecord);
-            
-            if (await MedicalRecordDAL.IsMedicalRecordExistByAppointmentIDAsync(medicalRecord.AppointmentID))
-                throw new InvalidOperationException($"A medical record already exists for appointment ID {medicalRecord.AppointmentID}.");
-            
-            return await MedicalRecordDAL.AddMedicalRecordAsync(medicalRecord);
+            return await _medicalRecordDAL.GetByIDAsync(medicalRecordID,cancellationToken);
         }
 
-        public async Task<bool> UpdateAsync(MedicalRecordDTO medicalRecord)
+        public async Task<MedicalRecordDTO?> GetByAppointmentIDAsync(int appointmentID, CancellationToken cancellationToken = default)
         {
-            if (medicalRecord == null)
-                throw new ArgumentNullException(nameof(medicalRecord), "Medical record data cannot be null.");
+            if (appointmentID <= 0)
+                return null;
+
+            return await _medicalRecordDAL.GetByAppointmentIDAsync(appointmentID, cancellationToken);
+        }
+
+        public async Task<List<MedicalRecordDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
+        {
+            if (pageSize <= 0) pageSize = 10;
+            if (offset < 0) offset = 0;
+
+            return await _medicalRecordDAL.GetAllAsync(pageSize, offset, cancellationToken);
+        }
+
+
+        public async Task<int?> AddAsync(MedicalRecordDTO medicalRecord, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(medicalRecord);
+
+            await ValidateMedicalRecordAsync(medicalRecord, cancellationToken);
+
+            if (await _medicalRecordDAL.ExistsByAppointmentIDAsync(medicalRecord.AppointmentID, cancellationToken))
+                throw new InvalidOperationException($"A medical record already exists for appointment ID {medicalRecord.AppointmentID}.");
+
+            return await _medicalRecordDAL.AddAsync(medicalRecord, cancellationToken);
+        }
+
+        public async Task<bool> UpdateAsync(MedicalRecordDTO medicalRecord, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(medicalRecord);
 
             if (medicalRecord.MedicalRecordID <= 0)
                 throw new ArgumentException("Invalid medical record ID for update.", nameof(medicalRecord));
 
-            var existing = await MedicalRecordDAL.GetMedicalRecordByIDAsync(medicalRecord.MedicalRecordID)
+            var existing = await _medicalRecordDAL.GetByIDAsync(medicalRecord.MedicalRecordID, cancellationToken)
                 ?? throw new KeyNotFoundException($"Medical record with ID {medicalRecord.MedicalRecordID} was not found.");
 
             if (existing.AppointmentID != medicalRecord.AppointmentID)
                 throw new InvalidOperationException("Cannot change the appointment associated with an existing medical record.");
 
-            await ValidateMedicalRecord(medicalRecord);
+            await ValidateMedicalRecordAsync(medicalRecord, cancellationToken);
 
-            return await MedicalRecordDAL.UpdateMedicalRecordAsync(medicalRecord);
-        }
-        public async Task<List<MedicalRecordDTO>> GetAllAsync(int pageSize = 10, int offset = 0)
-        {
-            if (pageSize <= 0) pageSize = 10;
-            if (offset < 0) offset = 0;
-
-            return await MedicalRecordDAL.GetAllMedicalRecordsAsync(pageSize, offset);
-        }
-        
-        public async Task<MedicalRecordDTO?> GetByIDAsync(int medicalRecordID)
-        {
-            if (medicalRecordID <= 0)
-                return null;
-
-            return await MedicalRecordDAL.GetMedicalRecordByIDAsync(medicalRecordID);
+            return await _medicalRecordDAL.UpdateAsync(medicalRecord, cancellationToken);
         }
 
-        public async Task<MedicalRecordDTO?> GetByAppointmentIDAsync(int appointmentID)
-        {
-            if (appointmentID <= 0)
-                return null;
-
-            return await MedicalRecordDAL.GetMedicalRecordByAppointmentIDAsync(appointmentID);
-        }
-
-        public async Task<bool> IsExistByIDAsync(int medicalRecordID)
+        public async Task<bool> IsExistByIDAsync(int medicalRecordID, CancellationToken cancellationToken = default)
         {
             if (medicalRecordID <= 0)
                 return false;
 
-            return await MedicalRecordDAL.IsMedicalRecordExistByIDAsync(medicalRecordID);
+            return await _medicalRecordDAL.ExistsByIDAsync(medicalRecordID, cancellationToken);
         }
-        
-        public async Task<bool> IsExistByAppointmentIDAsync(int appointmentID)
+
+        public async Task<bool> IsExistByAppointmentIDAsync(int appointmentID, CancellationToken cancellationToken = default)
         {
             if (appointmentID <= 0)
                 return false;
 
-            return await MedicalRecordDAL.IsMedicalRecordExistByAppointmentIDAsync(appointmentID);
+            return await _medicalRecordDAL.ExistsByAppointmentIDAsync(appointmentID, cancellationToken);
         }
 
-        private async Task ValidateMedicalRecord(MedicalRecordDTO medicalRecord)
+        private async Task ValidateMedicalRecordAsync(MedicalRecordDTO medicalRecord, CancellationToken cancellationToken)
         {
             if (medicalRecord.AppointmentID <= 0)
                 throw new ArgumentException("Appointment ID is required.");
 
-            if (string.IsNullOrWhiteSpace(medicalRecord.Diagnosis))
-                throw new ArgumentException("Diagnosis is required.");
-            medicalRecord.Diagnosis = medicalRecord.Diagnosis.NormalizeSpaces();
+            medicalRecord.Diagnosis = ValidationHelper.ValidateRequiredString(medicalRecord.Diagnosis, "Diagnosis", MedicalRecordDTO.MaxDiagnosisLength, trimOnly: false);
+            medicalRecord.Description = ValidationHelper.ValidateRequiredString(medicalRecord.Description, "Description", MedicalRecordDTO.MaxDescriptionLength, trimOnly: false);
+            medicalRecord.Notes = ValidationHelper.ValidateOptionalString(medicalRecord.Notes, "Notes", MedicalRecordDTO.MaxNotesLength, trimOnly: false);
 
-            if (string.IsNullOrWhiteSpace(medicalRecord.Description))
-                throw new ArgumentException("Description is required.");
-            medicalRecord.Description = medicalRecord.Description.NormalizeSpaces();
-
-            medicalRecord.Notes = string.IsNullOrWhiteSpace(medicalRecord.Notes) ?
-            null :
-            medicalRecord.Notes.NormalizeSpaces();
-
-            var appointment = await _appointmentBLL.GetByIDAsync(medicalRecord.AppointmentID)
+            var appointment = await _appointmentBLL.GetByIDAsync(medicalRecord.AppointmentID, cancellationToken)
                 ?? throw new KeyNotFoundException($"Appointment with ID {medicalRecord.AppointmentID} was not found.");
 
             if (appointment.Status is not (AppointmentDTO.enStatus.Completed or AppointmentDTO.enStatus.Confirmed))
                 throw new InvalidOperationException($"Cannot create or update a medical record for an appointment with status '{appointment.Status}'.");
         }
+
     }
 }

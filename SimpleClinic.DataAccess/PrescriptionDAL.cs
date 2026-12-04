@@ -1,306 +1,287 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class PrescriptionDAL
+    internal class PrescriptionDAL(string? connectionString = null) : IPrescriptionDAL
     {
-        public static async Task<int> AddPrescriptionAsync(PrescriptionDTO p)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+
+        public async Task<int?> AddAsync(PrescriptionDTO prescription, CancellationToken cancellationToken = default)
         {
-            int newPrescriptionID = -1;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Prescriptions_Add", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_Add", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@MedicalRecordID", p.MedicalRecordID);
-                    cmd.Parameters.AddWithValue("@MedicationID", p.MedicationID);
-                    cmd.Parameters.AddWithValue("@Dosage", (object?)p.Dosage ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Frequency", (object?)p.Frequency ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@StartDate", p.StartDate);
-                    cmd.Parameters.AddWithValue("@EndDate", p.EndDate);
-                    cmd.Parameters.AddWithValue("@SpecialInstructions", (object?)p.SpecialInstructions ?? DBNull.Value);
+            AddPrescriptionParameters(cmd, prescription);
 
-                    SqlParameter outID = new SqlParameter("@NewPrescriptionID", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(outID);
+            SqlParameter outID = new("@NewPrescriptionID", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(outID);
 
-                    await conn.OpenAsync();
-                    await cmd.ExecuteNonQueryAsync();
+            await conn.OpenAsync(cancellationToken);
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-                    if (outID.Value != DBNull.Value)
-                    {
-                        newPrescriptionID = Convert.ToInt32(outID.Value);
-                    }
-                }
-            }
-
-            return newPrescriptionID;
+            return outID.Value != DBNull.Value ? Convert.ToInt32(outID.Value) : null;
         }
 
-        public static async Task<bool> UpdatePrescriptionAsync(PrescriptionDTO p)
+        public async Task<bool> UpdateAsync(PrescriptionDTO prescription, CancellationToken cancellationToken = default)
         {
-            int rowAffected = 0;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Prescriptions_Update", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_Update", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    cmd.Parameters.AddWithValue("@PrescriptionID", p.PrescriptionID);
-                    cmd.Parameters.AddWithValue("@MedicalRecordID", p.MedicalRecordID);
-                    cmd.Parameters.AddWithValue("@MedicationID", p.MedicationID);
-                    cmd.Parameters.AddWithValue("@Dosage", (object?)p.Dosage ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Frequency", (object?)p.Frequency ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@StartDate", p.StartDate);
-                    cmd.Parameters.AddWithValue("@EndDate", p.EndDate);
-                    cmd.Parameters.AddWithValue("@SpecialInstructions", (object?)p.SpecialInstructions ?? DBNull.Value);
+            cmd.Parameters.Add("@PrescriptionID", SqlDbType.Int).Value = prescription.PrescriptionID;
+            AddPrescriptionParameters(cmd, prescription);
 
-                    await conn.OpenAsync();
-                    rowAffected = await cmd.ExecuteNonQueryAsync();
-                }
-            }
+            await conn.OpenAsync(cancellationToken);
+            int rowsAffected = await cmd.ExecuteNonQueryAsync(cancellationToken);
 
-            return rowAffected > 0;
+            return rowsAffected > 0;
         }
 
-        public static async Task<PrescriptionDTO?> GetPrescriptionDataByIDAsync(int prescriptionID)
+        public async Task<PrescriptionDTO?> GetByIDAsync(int prescriptionID, CancellationToken cancellationToken = default)
         {
-            PrescriptionDTO? p = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Prescriptions_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PrescriptionID", prescriptionID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PrescriptionID", SqlDbType.Int).Value = prescriptionID;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        var ordinals = GetPrescriptionOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        if (await reader.ReadAsync())
-                        {
-                            p = MapReaderToPrescriptionDTO(reader, ordinals);
-                        }
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                PrescriptionOrdinals ord = GetPrescriptionOrdinals(reader);
+                return MapReaderToPrescriptionDTO(reader, ord);
             }
 
-            return p;
+            return null;
         }
 
-        public static async Task<List<PrescriptionDTO>> GetAllPrescriptionDataAsync(int pageSize = 10, int offset = 0)
+
+        public async Task<List<PrescriptionDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<PrescriptionDTO> prescriptionList = new List<PrescriptionDTO>();
+            List<PrescriptionDTO> prescriptionList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Prescriptions_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    await conn.OpenAsync();
-                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                    {
-                        var ordinals = GetPrescriptionOrdinals(reader);
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                        while (await reader.ReadAsync())
-                        {
-                            prescriptionList.Add(MapReaderToPrescriptionDTO(reader, ordinals));
-                        }
-                    }
-                }
+            PrescriptionOrdinals ord = GetPrescriptionOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                prescriptionList.Add(MapReaderToPrescriptionDTO(reader, ord));
             }
 
             return prescriptionList;
         }
 
-        public static async Task<bool> ExistsAsync(int medicalRecordID, int medicationID, int? excludePrescriptionID = null)
+        public async Task<bool> ExistsAsync(int medicalRecordID, int medicationID, int? excludePrescriptionID = null, CancellationToken cancellationToken = default)
         {
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
-            using (SqlCommand cmd = new SqlCommand("usp_Prescriptions_ExistsByMedicalRecordAndMedication", conn))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Prescriptions_ExistsByMedicalRecordAndMedication", conn)
             {
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = medicalRecordID;
-                cmd.Parameters.Add("@MedicationID", SqlDbType.Int).Value = medicationID;
-                cmd.Parameters.Add("@ExcludePrescriptionID", SqlDbType.Int).Value = (object?)excludePrescriptionID ?? DBNull.Value;
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = medicalRecordID;
+            cmd.Parameters.Add("@MedicationID", SqlDbType.Int).Value = medicationID;
+            cmd.Parameters.Add("@ExcludePrescriptionID", SqlDbType.Int).Value = (object?)excludePrescriptionID ?? DBNull.Value;
 
-                await conn.OpenAsync();
-                object? result = await cmd.ExecuteScalarAsync();
-                return result != null && Convert.ToBoolean(result);
-            }
+            await conn.OpenAsync(cancellationToken);
+            object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+
+            return result != null && result != DBNull.Value && Convert.ToBoolean(result);
         }
 
         #region Helper Methods for Mapping & Ordinals
 
-        private class PrescriptionOrdinals
+        private static void AddPrescriptionParameters(SqlCommand cmd, PrescriptionDTO p)
         {
+            cmd.Parameters.Add("@MedicalRecordID", SqlDbType.Int).Value = p.MedicalRecordID;
+            cmd.Parameters.Add("@MedicationID", SqlDbType.Int).Value = p.MedicationID;
+            cmd.Parameters.Add("@Dosage", SqlDbType.NVarChar, PrescriptionDTO.MaxDosageLength).Value = (object?)p.Dosage ?? DBNull.Value;
+            cmd.Parameters.Add("@Frequency", SqlDbType.NVarChar, PrescriptionDTO.MaxFrequencyLength).Value = (object?)p.Frequency ?? DBNull.Value;
+            cmd.Parameters.Add("@StartDate", SqlDbType.Date).Value = p.StartDate;
+            cmd.Parameters.Add("@EndDate", SqlDbType.Date).Value = p.EndDate;
+            cmd.Parameters.Add("@SpecialInstructions", SqlDbType.NVarChar, PrescriptionDTO.MaxSpecialInstructionsLength).Value = (object?)p.SpecialInstructions ?? DBNull.Value;
+        }
+
+        private readonly record struct PrescriptionOrdinals(
             // Prescription Data
-            public int PrescriptionID { get; set; }
-            public int Dosage { get; set; }
-            public int Frequency { get; set; }
-            public int StartDate { get; set; }
-            public int EndDate { get; set; }
-            public int SpecialInstructions { get; set; }
+            int PrescriptionIDOrd,
+            int DosageOrd,
+            int FrequencyOrd,
+            int StartDateOrd,
+            int EndDateOrd,
+            int SpecialInstructionsOrd,
 
             // Medication Data
-            public int MedicationIDOrd { get; set; }
-            public int MedicationNameOrd { get; set; }
-            public int CategoryOrd { get; set; }
-            public int DosageFormOrd { get; set; }
-            public int StrengthOrd { get; set; }
-            public int ManufacturerOrd { get; set; }
-            public int IndicationOrd { get; set; }
+            int MedicationIDOrd,
+            int MedicationNameOrd,
+            int CategoryOrd,
+            int DosageFormOrd,
+            int StrengthOrd,
+            int ManufacturerOrd,
+            int IndicationOrd,
 
             // MedicalRecord Data
-            public int MedicalRecordID { get; set; }
-            public int Description { get; set; }
-            public int Diagnosis { get; set; }
-            public int Notes { get; set; }
+            int MedicalRecordIDOrd,
+            int DescriptionOrd,
+            int DiagnosisOrd,
+            int NotesOrd,
 
             // Appointment Data
-            public int AppointmentID { get; set; }
-            public int AppointmentStatus { get; set; }
-            public int AppointmentDateTime { get; set; }
+            int AppointmentIDOrd,
+            int AppointmentStatusOrd,
+            int AppointmentDateTimeOrd,
 
             // Doctor Data
-            public int DoctorID { get; set; }
-            public int DoctorIsActive { get; set; }
-            public int SpecializationID { get; set; }
-            public int SpecializationName { get; set; }
-            public int DoctorPersonID { get; set; }
-            public int DoctorFirstName { get; set; }
-            public int DoctorSecondName { get; set; }
-            public int DoctorLastName { get; set; }
-            public int DoctorNationalNo { get; set; }
-            public int DoctorBirthDate { get; set; }
-            public int DoctorGender { get; set; }
-            public int DoctorPhone { get; set; }
-            public int DoctorEmail { get; set; }
-            public int DoctorAddress { get; set; }
-            public int DoctorCountryID { get; set; }
-            public int DoctorCountryName { get; set; }
+            int DoctorIDOrd,
+            int DoctorIsActiveOrd,
+            int SpecializationIDOrd,
+            int SpecializationNameOrd,
+            int DoctorPersonIDOrd,
+            int DoctorFirstNameOrd,
+            int DoctorSecondNameOrd,
+            int DoctorLastNameOrd,
+            int DoctorNationalNoOrd,
+            int DoctorBirthDateOrd,
+            int DoctorGenderOrd,
+            int DoctorPhoneOrd,
+            int DoctorEmailOrd,
+            int DoctorAddressOrd,
+            int DoctorCountryIDOrd,
+            int DoctorCountryNameOrd,
 
             // Patient Data
-            public int PatientID { get; set; }
-            public int PatientIsActive { get; set; }
-            public int PatientPersonID { get; set; }
-            public int PatientFirstName { get; set; }
-            public int PatientSecondName { get; set; }
-            public int PatientLastName { get; set; }
-            public int PatientNationalNo { get; set; }
-            public int PatientBirthDate { get; set; }
-            public int PatientGender { get; set; }
-            public int PatientPhone { get; set; }
-            public int PatientEmail { get; set; }
-            public int PatientAddress { get; set; }
-            public int PatientCountryID { get; set; }
-            public int PatientCountryName { get; set; }
-        }
+            int PatientIDOrd,
+            int PatientIsActiveOrd,
+            int PatientPersonIDOrd,
+            int PatientFirstNameOrd,
+            int PatientSecondNameOrd,
+            int PatientLastNameOrd,
+            int PatientNationalNoOrd,
+            int PatientBirthDateOrd,
+            int PatientGenderOrd,
+            int PatientPhoneOrd,
+            int PatientEmailOrd,
+            int PatientAddressOrd,
+            int PatientCountryIDOrd,
+            int PatientCountryNameOrd);
 
         private static PrescriptionOrdinals GetPrescriptionOrdinals(SqlDataReader reader)
         {
-            return new PrescriptionOrdinals
-            {
+            return new PrescriptionOrdinals(
                 // Prescription Base Data
-                PrescriptionID = reader.GetOrdinal("PrescriptionID"),
-                Dosage = reader.GetOrdinal("Dosage"),
-                Frequency = reader.GetOrdinal("Frequency"),
-                StartDate = reader.GetOrdinal("StartDate"),
-                EndDate = reader.GetOrdinal("EndDate"),
-                SpecialInstructions = reader.GetOrdinal("SpecialInstructions"),
+                PrescriptionIDOrd: reader.GetOrdinal("PrescriptionID"),
+                DosageOrd: reader.GetOrdinal("Dosage"),
+                FrequencyOrd: reader.GetOrdinal("Frequency"),
+                StartDateOrd: reader.GetOrdinal("StartDate"),
+                EndDateOrd: reader.GetOrdinal("EndDate"),
+                SpecialInstructionsOrd: reader.GetOrdinal("SpecialInstructions"),
 
                 // Medication Data
-                MedicationIDOrd = reader.GetOrdinal("MedicationID"),
-                MedicationNameOrd = reader.GetOrdinal("MedicationName"),
-                CategoryOrd = reader.GetOrdinal("Category"),
-                DosageFormOrd = reader.GetOrdinal("DosageForm"),
-                StrengthOrd = reader.GetOrdinal("Strength"),
-                ManufacturerOrd = reader.GetOrdinal("Manufacturer"),
-                IndicationOrd = reader.GetOrdinal("Indication"),
+                MedicationIDOrd: reader.GetOrdinal("MedicationID"),
+                MedicationNameOrd: reader.GetOrdinal("MedicationName"),
+                CategoryOrd: reader.GetOrdinal("Category"),
+                DosageFormOrd: reader.GetOrdinal("DosageForm"),
+                StrengthOrd: reader.GetOrdinal("Strength"),
+                ManufacturerOrd: reader.GetOrdinal("Manufacturer"),
+                IndicationOrd: reader.GetOrdinal("Indication"),
 
                 // MedicalRecord Data
-                MedicalRecordID = reader.GetOrdinal("MedicalRecordID"),
-                Description = reader.GetOrdinal("Description"),
-                Diagnosis = reader.GetOrdinal("Diagnosis"),
-                Notes = reader.GetOrdinal("Notes"),
+                MedicalRecordIDOrd: reader.GetOrdinal("MedicalRecordID"),
+                DescriptionOrd: reader.GetOrdinal("Description"),
+                DiagnosisOrd: reader.GetOrdinal("Diagnosis"),
+                NotesOrd: reader.GetOrdinal("Notes"),
 
                 // Appointment Data
-                AppointmentID = reader.GetOrdinal("AppointmentID"),
-                AppointmentStatus = reader.GetOrdinal("Status"),
-                AppointmentDateTime = reader.GetOrdinal("AppointmentDateTime"),
+                AppointmentIDOrd: reader.GetOrdinal("AppointmentID"),
+                AppointmentStatusOrd: reader.GetOrdinal("Status"),
+                AppointmentDateTimeOrd: reader.GetOrdinal("AppointmentDateTime"),
 
                 // Doctor Data
-                DoctorID = reader.GetOrdinal("DoctorID"),
-                DoctorIsActive = reader.GetOrdinal("DoctorIsActive"),
-                SpecializationID = reader.GetOrdinal("SpecializationID"),
-                SpecializationName = reader.GetOrdinal("SpecializationName"),
-                DoctorPersonID = reader.GetOrdinal("DoctorPersonID"),
-                DoctorFirstName = reader.GetOrdinal("DoctorFirstName"),
-                DoctorSecondName = reader.GetOrdinal("DoctorSecondName"),
-                DoctorLastName = reader.GetOrdinal("DoctorLastName"),
-                DoctorNationalNo = reader.GetOrdinal("DoctorNationalNo"),
-                DoctorBirthDate = reader.GetOrdinal("DoctorBirthDate"),
-                DoctorGender = reader.GetOrdinal("DoctorGender"),
-                DoctorPhone = reader.GetOrdinal("DoctorPhone"),
-                DoctorEmail = reader.GetOrdinal("DoctorEmail"),
-                DoctorAddress = reader.GetOrdinal("DoctorAddress"),
-                DoctorCountryID = reader.GetOrdinal("DoctorCountryID"),
-                DoctorCountryName = reader.GetOrdinal("DoctorCountryName"),
+                DoctorIDOrd: reader.GetOrdinal("DoctorID"),
+                DoctorIsActiveOrd: reader.GetOrdinal("DoctorIsActive"),
+                SpecializationIDOrd: reader.GetOrdinal("SpecializationID"),
+                SpecializationNameOrd: reader.GetOrdinal("SpecializationName"),
+                DoctorPersonIDOrd: reader.GetOrdinal("DoctorPersonID"),
+                DoctorFirstNameOrd: reader.GetOrdinal("DoctorFirstName"),
+                DoctorSecondNameOrd: reader.GetOrdinal("DoctorSecondName"),
+                DoctorLastNameOrd: reader.GetOrdinal("DoctorLastName"),
+                DoctorNationalNoOrd: reader.GetOrdinal("DoctorNationalNo"),
+                DoctorBirthDateOrd: reader.GetOrdinal("DoctorBirthDate"),
+                DoctorGenderOrd: reader.GetOrdinal("DoctorGender"),
+                DoctorPhoneOrd: reader.GetOrdinal("DoctorPhone"),
+                DoctorEmailOrd: reader.GetOrdinal("DoctorEmail"),
+                DoctorAddressOrd: reader.GetOrdinal("DoctorAddress"),
+                DoctorCountryIDOrd: reader.GetOrdinal("DoctorCountryID"),
+                DoctorCountryNameOrd: reader.GetOrdinal("DoctorCountryName"),
 
                 // Patient Data
-                PatientID = reader.GetOrdinal("PatientID"),
-                PatientIsActive = reader.GetOrdinal("PatientIsActive"),
-                PatientPersonID = reader.GetOrdinal("PatientPersonID"),
-                PatientFirstName = reader.GetOrdinal("PatientFirstName"),
-                PatientSecondName = reader.GetOrdinal("PatientSecondName"),
-                PatientLastName = reader.GetOrdinal("PatientLastName"),
-                PatientNationalNo = reader.GetOrdinal("PatientNationalNo"),
-                PatientBirthDate = reader.GetOrdinal("PatientBirthDate"),
-                PatientGender = reader.GetOrdinal("PatientGender"),
-                PatientPhone = reader.GetOrdinal("PatientPhone"),
-                PatientEmail = reader.GetOrdinal("PatientEmail"),
-                PatientAddress = reader.GetOrdinal("PatientAddress"),
-                PatientCountryID = reader.GetOrdinal("PatientCountryID"),
-                PatientCountryName = reader.GetOrdinal("PatientCountryName")
-            };
+                PatientIDOrd: reader.GetOrdinal("PatientID"),
+                PatientIsActiveOrd: reader.GetOrdinal("PatientIsActive"),
+                PatientPersonIDOrd: reader.GetOrdinal("PatientPersonID"),
+                PatientFirstNameOrd: reader.GetOrdinal("PatientFirstName"),
+                PatientSecondNameOrd: reader.GetOrdinal("PatientSecondName"),
+                PatientLastNameOrd: reader.GetOrdinal("PatientLastName"),
+                PatientNationalNoOrd: reader.GetOrdinal("PatientNationalNo"),
+                PatientBirthDateOrd: reader.GetOrdinal("PatientBirthDate"),
+                PatientGenderOrd: reader.GetOrdinal("PatientGender"),
+                PatientPhoneOrd: reader.GetOrdinal("PatientPhone"),
+                PatientEmailOrd: reader.GetOrdinal("PatientEmail"),
+                PatientAddressOrd: reader.GetOrdinal("PatientAddress"),
+                PatientCountryIDOrd: reader.GetOrdinal("PatientCountryID"),
+                PatientCountryNameOrd: reader.GetOrdinal("PatientCountryName"));
         }
 
         private static PrescriptionDTO MapReaderToPrescriptionDTO(SqlDataReader reader, PrescriptionOrdinals ord)
         {
-            int medicalRecordID = reader.GetInt32(ord.MedicalRecordID);
+            int medicalRecordID = reader.GetInt32(ord.MedicalRecordIDOrd);
             int medicationID = reader.GetInt32(ord.MedicationIDOrd);
-            int appointmentID = reader.GetInt32(ord.AppointmentID);
+            int appointmentID = reader.GetInt32(ord.AppointmentIDOrd);
 
-            int doctorID = reader.GetInt32(ord.DoctorID);
-            int docCountryID = reader.GetInt32(ord.DoctorCountryID);
-            int specializationID = reader.GetInt32(ord.SpecializationID);
+            int doctorID = reader.GetInt32(ord.DoctorIDOrd);
+            int docCountryID = reader.GetInt32(ord.DoctorCountryIDOrd);
+            int specializationID = reader.GetInt32(ord.SpecializationIDOrd);
 
-            int patientID = reader.GetInt32(ord.PatientID);
-            int patCountryID = reader.GetInt32(ord.PatientCountryID);
+            int patientID = reader.GetInt32(ord.PatientIDOrd);
+            int patCountryID = reader.GetInt32(ord.PatientCountryIDOrd);
 
             return new PrescriptionDTO
             {
-                PrescriptionID = reader.GetInt32(ord.PrescriptionID),
-                Dosage = reader.IsDBNull(ord.Dosage) ? null : reader.GetString(ord.Dosage),
-                Frequency = reader.IsDBNull(ord.Frequency) ? null : reader.GetString(ord.Frequency),
-                StartDate = reader.GetDateTime(ord.StartDate),
-                EndDate = reader.GetDateTime(ord.EndDate),
-                SpecialInstructions = reader.IsDBNull(ord.SpecialInstructions) ? null : reader.GetString(ord.SpecialInstructions),
+                PrescriptionID = reader.GetInt32(ord.PrescriptionIDOrd),
+                Dosage = reader.IsDBNull(ord.DosageOrd) ? null : reader.GetString(ord.DosageOrd),
+                Frequency = reader.IsDBNull(ord.FrequencyOrd) ? null : reader.GetString(ord.FrequencyOrd),
+                StartDate = reader.GetDateTime(ord.StartDateOrd),
+                EndDate = reader.GetDateTime(ord.EndDateOrd),
+                SpecialInstructions = reader.IsDBNull(ord.SpecialInstructionsOrd) ? null : reader.GetString(ord.SpecialInstructionsOrd),
 
                 MedicationID = medicationID,
                 Medication = new MedicationDTO
                 {
-                    MedicationID = reader.GetInt32(ord.MedicationIDOrd),
+                    MedicationID = medicationID,
                     MedicationName = reader.GetString(ord.MedicationNameOrd),
                     Category = reader.IsDBNull(ord.CategoryOrd) ? null : reader.GetString(ord.CategoryOrd),
                     DosageForm = reader.IsDBNull(ord.DosageFormOrd) ? null : reader.GetString(ord.DosageFormOrd),
@@ -313,42 +294,42 @@ namespace SimpleClinic.DataAccess
                 MedicalRecord = new MedicalRecordDTO
                 {
                     MedicalRecordID = medicalRecordID,
-                    Description = reader.IsDBNull(ord.Description) ? null : reader.GetString(ord.Description),
-                    Diagnosis = reader.IsDBNull(ord.Diagnosis) ? null : reader.GetString(ord.Diagnosis),
-                    Notes = reader.IsDBNull(ord.Notes) ? null : reader.GetString(ord.Notes),
+                    Description = reader.IsDBNull(ord.DescriptionOrd) ? null : reader.GetString(ord.DescriptionOrd),
+                    Diagnosis = reader.IsDBNull(ord.DiagnosisOrd) ? null : reader.GetString(ord.DiagnosisOrd),
+                    Notes = reader.IsDBNull(ord.NotesOrd) ? null : reader.GetString(ord.NotesOrd),
 
                     AppointmentID = appointmentID,
                     Appointment = new AppointmentDTO
                     {
                         AppointmentID = appointmentID,
-                        AppointmentDateTime = reader.GetDateTime(ord.AppointmentDateTime),
-                        Status = (AppointmentDTO.enStatus)reader.GetInt32(ord.AppointmentStatus),
+                        AppointmentDateTime = reader.GetDateTime(ord.AppointmentDateTimeOrd),
+                        Status = (AppointmentDTO.enStatus)reader.GetInt32(ord.AppointmentStatusOrd),
                         DoctorID = doctorID,
                         Doctor = new DoctorDTO
                         {
                             DoctorID = doctorID,
-                            PersonID = reader.GetInt32(ord.DoctorPersonID),
-                            FirstName = reader.GetString(ord.DoctorFirstName),
-                            SecondName = reader.GetString(ord.DoctorSecondName),
-                            LastName = reader.GetString(ord.DoctorLastName),
-                            NationalNo = reader.GetString(ord.DoctorNationalNo),
+                            PersonID = reader.GetInt32(ord.DoctorPersonIDOrd),
+                            FirstName = reader.GetString(ord.DoctorFirstNameOrd),
+                            SecondName = reader.GetString(ord.DoctorSecondNameOrd),
+                            LastName = reader.GetString(ord.DoctorLastNameOrd),
+                            NationalNo = reader.GetString(ord.DoctorNationalNoOrd),
                             CountryID = docCountryID,
                             Country = new CountryDTO
                             {
                                 CountryID = docCountryID,
-                                CountryName = reader.GetString(ord.DoctorCountryName)
+                                CountryName = reader.GetString(ord.DoctorCountryNameOrd)
                             },
-                            BirthDate = reader.GetDateTime(ord.DoctorBirthDate),
-                            Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGender),
-                            Phone = reader.GetString(ord.DoctorPhone),
-                            Email = reader.IsDBNull(ord.DoctorEmail) ? null : reader.GetString(ord.DoctorEmail),
-                            Address = reader.IsDBNull(ord.DoctorAddress) ? null : reader.GetString(ord.DoctorAddress),
-                            IsActive = reader.GetBoolean(ord.DoctorIsActive),
+                            BirthDate = reader.GetDateTime(ord.DoctorBirthDateOrd),
+                            Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGenderOrd),
+                            Phone = reader.GetString(ord.DoctorPhoneOrd),
+                            Email = reader.IsDBNull(ord.DoctorEmailOrd) ? null : reader.GetString(ord.DoctorEmailOrd),
+                            Address = reader.IsDBNull(ord.DoctorAddressOrd) ? null : reader.GetString(ord.DoctorAddressOrd),
+                            IsActive = reader.GetBoolean(ord.DoctorIsActiveOrd),
                             SpecializationID = specializationID,
                             Specialization = new SpecializationDTO
                             {
                                 SpecializationID = specializationID,
-                                SpecializationName = reader.GetString(ord.SpecializationName)
+                                SpecializationName = reader.GetString(ord.SpecializationNameOrd)
                             }
                         },
 
@@ -356,23 +337,23 @@ namespace SimpleClinic.DataAccess
                         Patient = new PatientDTO
                         {
                             PatientID = patientID,
-                            PersonID = reader.GetInt32(ord.PatientPersonID),
-                            FirstName = reader.GetString(ord.PatientFirstName),
-                            SecondName = reader.GetString(ord.PatientSecondName),
-                            LastName = reader.GetString(ord.PatientLastName),
-                            NationalNo = reader.GetString(ord.PatientNationalNo),
+                            PersonID = reader.GetInt32(ord.PatientPersonIDOrd),
+                            FirstName = reader.GetString(ord.PatientFirstNameOrd),
+                            SecondName = reader.GetString(ord.PatientSecondNameOrd),
+                            LastName = reader.GetString(ord.PatientLastNameOrd),
+                            NationalNo = reader.GetString(ord.PatientNationalNoOrd),
                             CountryID = patCountryID,
                             Country = new CountryDTO
                             {
                                 CountryID = patCountryID,
-                                CountryName = reader.GetString(ord.PatientCountryName)
+                                CountryName = reader.GetString(ord.PatientCountryNameOrd)
                             },
-                            BirthDate = reader.GetDateTime(ord.PatientBirthDate),
-                            Gender = (PersonDTO.enGender)reader.GetByte(ord.PatientGender),
-                            Phone = reader.GetString(ord.PatientPhone),
-                            Email = reader.IsDBNull(ord.PatientEmail) ? null : reader.GetString(ord.PatientEmail),
-                            Address = reader.IsDBNull(ord.PatientAddress) ? null : reader.GetString(ord.PatientAddress),
-                            IsActive = reader.GetBoolean(ord.PatientIsActive)
+                            BirthDate = reader.GetDateTime(ord.PatientBirthDateOrd),
+                            Gender = (PersonDTO.enGender)reader.GetByte(ord.PatientGenderOrd),
+                            Phone = reader.GetString(ord.PatientPhoneOrd),
+                            Email = reader.IsDBNull(ord.PatientEmailOrd) ? null : reader.GetString(ord.PatientEmailOrd),
+                            Address = reader.IsDBNull(ord.PatientAddressOrd) ? null : reader.GetString(ord.PatientAddressOrd),
+                            IsActive = reader.GetBoolean(ord.PatientIsActiveOrd)
                         }
                     }
                 }

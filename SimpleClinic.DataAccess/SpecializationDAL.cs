@@ -1,89 +1,84 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class SpecializationDAL
+    internal class SpecializationDAL(string? connectionString = null) : ISpecializationDAL
     {
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
 
-        public static async Task<SpecializationDTO?> GetSpecializationDataByIDAsync(int SpecializationID)
+        public async Task<SpecializationDTO?> GetByIDAsync(int specializationID, CancellationToken cancellationToken = default)
         {
-            SpecializationDTO? s = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Specialization_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Specialization_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@SpecializationID", SpecializationID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@SpecializationID", SqlDbType.Int).Value = specializationID;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            //Specialization Data
-                            int dSpecializationIDOrd = reader.GetOrdinal("SpecializationID");
-                            int dSpecializationNameOrd = reader.GetOrdinal("SpecializationName");
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                            if (await reader.ReadAsync())
-                            {
-                                s = new SpecializationDTO
-                                {
-                                    SpecializationID = reader.GetInt32(dSpecializationIDOrd),
-                                    SpecializationName = reader.GetString(dSpecializationNameOrd)
-                                };
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                SpecializationOrdinals ord = GetSpecializationOrdinals(reader);
+                return MapReaderToSpecializationDTO(reader, ord);
             }
-            return s;
+
+            return null;
         }
 
-        public static async Task<List<SpecializationDTO>> GetAllSpecializationDataAsync(int pageSize = 10, int offset = 0)
+        public async Task<List<SpecializationDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
         {
-            List<SpecializationDTO> specializationList = new List<SpecializationDTO>();
+            List<SpecializationDTO> specializationList = new(pageSize > 0 ? pageSize : 10);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Specialization_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Specialization_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@PageSize", pageSize);
-                    cmd.Parameters.AddWithValue("@Offset", offset);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            //Specialization Data
-                            int dSpecializationIDOrd = reader.GetOrdinal("SpecializationID");
-                            int dSpecializationNameOrd = reader.GetOrdinal("SpecializationName");
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                            while (await reader.ReadAsync())
-                            {
-                                specializationList.Add(
-                                    new SpecializationDTO
-                                    {
-                                        SpecializationID = reader.GetInt32(dSpecializationIDOrd),
-                                        SpecializationName = reader.GetString(dSpecializationNameOrd)
-                                    });
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            SpecializationOrdinals ord = GetSpecializationOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                specializationList.Add(MapReaderToSpecializationDTO(reader, ord));
             }
+
             return specializationList;
         }
+
+        #region Helper Methods for Mapping & Ordinals
+
+        private readonly record struct SpecializationOrdinals(
+            int SpecializationIDOrd,
+            int SpecializationNameOrd);
+
+        private static SpecializationOrdinals GetSpecializationOrdinals(SqlDataReader reader)
+        {
+            return new SpecializationOrdinals(
+                reader.GetOrdinal("SpecializationID"),
+                reader.GetOrdinal("SpecializationName"));
+        }
+
+        private static SpecializationDTO MapReaderToSpecializationDTO(SqlDataReader reader, SpecializationOrdinals ord)
+        {
+            return new SpecializationDTO
+            {
+                SpecializationID = reader.GetInt32(ord.SpecializationIDOrd),
+                SpecializationName = reader.GetString(ord.SpecializationNameOrd)
+            };
+        }
+
+        #endregion
     }
 }

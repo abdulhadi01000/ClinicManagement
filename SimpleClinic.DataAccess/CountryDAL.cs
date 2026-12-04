@@ -1,82 +1,84 @@
 ﻿using Microsoft.Data.SqlClient;
+using SimpleClinic.DataAccess.Interfaces;
 using SimpleClinic.DTO;
 
 namespace SimpleClinic.DataAccess
 {
-    public static class CountryDAL
+    internal class CountryDAL(string? connectionString = null) : ICountryDAL
     {
-        public static async Task<CountryDTO?> GetCountryDataByIDAsync(int countryID)
+        private readonly string _connectionString = connectionString ?? ConnectionConfig.ConnectionString;
+
+        public async Task<CountryDTO?> GetByIDAsync(int countryID, CancellationToken cancellationToken = default)
         {
-            CountryDTO? c = null;
-
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Country_GetByID", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Country_GetByID", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@CountryID", countryID);
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@CountryID", SqlDbType.Int).Value = countryID;
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            if (await reader.ReadAsync())
-                            {
-                                c = new CountryDTO
-                                {
-                                    CountryID = Convert.ToInt32(reader["CountryID"]),
-                                    CountryName = reader["CountryName"].ToString(),
-                                };
-                            }
-                        }
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SingleRow | CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-                }
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                CountryOrdinals ord = GetCountryOrdinals(reader);
+                return MapReaderToCountryDTO(reader, ord);
             }
-            return c;
+
+            return null;
         }
 
-        public static async Task<List<CountryDTO>> GetAllCountryDataAsync()
+        public async Task<List<CountryDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            List<CountryDTO> countriesList = new List<CountryDTO>();
+            List<CountryDTO> countriesList = new(200);
 
-            using (SqlConnection conn = new SqlConnection(ConnectionConfig.ConnectionString))
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Country_GetAll", conn)
             {
-                using (SqlCommand cmd = new SqlCommand("usp_Country_GetAll", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                CommandType = CommandType.StoredProcedure
+            };
 
-                    try
-                    {
-                        await conn.OpenAsync();
-                        using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
-                        {
-                            int cIDOrdinal = reader.GetOrdinal("CountryID");
-                            int cNameOrdinal = reader.GetOrdinal("CountryName");
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess,
+                cancellationToken);
 
-                            while (await reader.ReadAsync())
-                            {
-                                countriesList.Add(new CountryDTO
-                                {
-                                    CountryID = reader.GetInt32(cIDOrdinal),
-                                    CountryName = reader.GetString(cNameOrdinal),
-                                });
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        throw;
-                    }
-
-                }
+            CountryOrdinals ord = GetCountryOrdinals(reader);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                countriesList.Add(MapReaderToCountryDTO(reader, ord));
             }
+
             return countriesList;
         }
+
+        #region Helper Methods for Mapping & Ordinals
+
+        private readonly record struct CountryOrdinals(int CountryIDOrd, int CountryNameOrd);
+        private static CountryOrdinals GetCountryOrdinals(SqlDataReader reader)
+        {
+            return new CountryOrdinals
+            {
+                CountryIDOrd = reader.GetOrdinal("CountryID"),
+                CountryNameOrd = reader.GetOrdinal("CountryName")
+            };
+        }
+
+        private static CountryDTO MapReaderToCountryDTO(SqlDataReader reader, CountryOrdinals ord)
+        {
+            int countryID = reader.GetInt32(ord.CountryIDOrd);
+            string countryName = reader.GetString(ord.CountryNameOrd);
+
+            return new CountryDTO
+            {
+                CountryID = countryID,
+                CountryName = countryName
+            };
+        }
+
+        #endregion
     }
 }
