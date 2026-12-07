@@ -60,11 +60,11 @@ The relational database is normalized into 11 core tables enforcing referential 
 * **Package Management:** NuGet Central Package Management (`Directory.Packages.props`)
 
 ### NuGet Libraries
-* **`Microsoft.Data.SqlClient` (`7.1.2`):** Official modern ADO.NET provider for high-performance asynchronous SQL Server execution.
-* **`Microsoft.Extensions.DependencyInjection` (`11.0.0`):** Lightweight Inversion of Control container used in the WPF Composition Root to manage service lifetimes (`Scoped` / `Transient`).
-* **`Microsoft.Extensions.DependencyInjection.Abstractions` (`11.0.0`):** Allows `DataAccess` and `BusinessLogic` to expose `IServiceCollection` extension methods without coupling to a specific DI container implementation.
-* **`System.Configuration.ConfigurationManager` (`11.0.0`):** Reads database connection strings securely from `App.config`.
-* **`System.Security.Cryptography.Pkcs` (`11.0.0`):** Required cryptographic support dependency for `Microsoft.Data.SqlClient`.
+* **`Microsoft.Data.SqlClient`:** Official modern ADO.NET provider for high-performance asynchronous SQL Server execution.
+* **`Microsoft.Extensions.DependencyInjection`:** Lightweight Inversion of Control container used in the WPF Composition Root to manage service lifetimes (`Scoped` / `Transient`).
+* **`Microsoft.Extensions.DependencyInjection.Abstractions`:** Allows `DataAccess` and `BusinessLogic` to expose `IServiceCollection` extension methods without coupling to a specific DI container implementation.
+* **`System.Configuration.ConfigurationManager`:** Reads database connection strings securely from `App.config`.
+* **`System.Security.Cryptography.Pkcs`:** Required cryptographic support dependency for `Microsoft.Data.SqlClient`.
 
 ---
 
