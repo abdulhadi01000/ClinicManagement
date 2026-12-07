@@ -99,3 +99,9 @@ $RECYCLE.BIN/        # Windows Recycle Bin folder
 ## ==========================================
 *.dbmdl
 *.sqlsettings
+
+
+## ==========================================
+#  11. Draw.io Temporary Files
+## ==========================================
+*.drawio.bkp
