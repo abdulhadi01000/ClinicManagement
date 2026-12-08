@@ -1,12 +1,47 @@
 ﻿<Window x:Class="SimpleClinic.WPF.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:SimpleClinic.WPF"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:vm="clr-namespace:SimpleClinic.WPF.ViewModels"
+        xmlns:views="clr-namespace:SimpleClinic.WPF.Views"
+        Title="SimpleClinic"
+        Height="720"
+        Width="1150"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC">
 
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:PatientsViewModel}">
+            <views:PatientsView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#0F172A" Padding="15">
+            <StackPanel>
+                <TextBlock Text="SimpleClinic"
+                           Foreground="White"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Margin="5,10,0,30" />
+
+                <Button Content="Patients"
+                        Command="{Binding NavigateToPatientsCommand}"
+                        Padding="12,10"
+                        Margin="0,0,0,8"
+                        HorizontalContentAlignment="Left"
+                        Background="#1E293B"
+                        Foreground="White"
+                        FontSize="14"
+                        BorderThickness="0"
+                        Cursor="Hand" />
+            </StackPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Content="{Binding CurrentViewModel}" />
     </Grid>
 </Window>

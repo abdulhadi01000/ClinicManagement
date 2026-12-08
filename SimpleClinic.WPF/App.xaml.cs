@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using SimpleClinic.BusinessLogic;
+using SimpleClinic.WPF.ViewModels;
 using System;
 using System.Windows;
 
@@ -21,7 +22,9 @@ namespace SimpleClinic.WPF
         private static void ConfigureServices(IServiceCollection services)
         {
             services.AddBusinessLogicServices();
-            services.AddTransient<MainWindow>();
+            services.AddTransient<MainViewModel>();
+            services.AddTransient<PatientsViewModel>();
+            services.AddSingleton<MainWindow>();
         }
 
         protected override void OnStartup(StartupEventArgs e)
@@ -29,7 +32,7 @@ namespace SimpleClinic.WPF
             base.OnStartup(e);
 
             MainWindow mainWindow = Services.GetRequiredService<MainWindow>();
-            Console.WriteLine("hi");
+            mainWindow.DataContext = Services.GetRequiredService<MainViewModel>();
             mainWindow.Show();
         }
 
