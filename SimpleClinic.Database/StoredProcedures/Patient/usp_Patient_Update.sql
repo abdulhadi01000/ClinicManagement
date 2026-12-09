@@ -4,8 +4,6 @@
 AS
 BEGIN
 
-	SET NOCOUNT ON;
-
 	UPDATE Patient SET
 	
 		IsActive = @IsActive

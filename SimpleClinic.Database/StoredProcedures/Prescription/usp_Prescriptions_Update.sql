@@ -10,8 +10,6 @@
 AS
 
 BEGIN
-	SET NOCOUNT ON;
-
 	UPDATE Prescription SET
 
 	MedicalRecordID		= @MedicalRecordID,

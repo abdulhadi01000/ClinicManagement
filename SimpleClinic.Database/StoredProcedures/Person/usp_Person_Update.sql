@@ -12,9 +12,6 @@
     @Address NVARCHAR(150)
 AS
 BEGIN
-
-SET NOCOUNT ON;
-
 UPDATE Person SET
     FirstName = @FirstName,
     SecondName = @SecondName,

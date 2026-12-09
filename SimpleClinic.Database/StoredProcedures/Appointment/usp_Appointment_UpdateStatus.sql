@@ -3,8 +3,6 @@
     @Status INT
 AS
 BEGIN
-    SET NOCOUNT ON;
-
     UPDATE dbo.Appointment
     SET Status = @Status
     WHERE AppointmentID = @AppointmentID;

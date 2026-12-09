@@ -9,8 +9,6 @@
 AS
 BEGIN
 
-	SET NOCOUNT ON;
-
 	UPDATE Payment SET
 	AppointmentID	= @AppointmentID,
 	PaymentDate		= @PaymentDate,
