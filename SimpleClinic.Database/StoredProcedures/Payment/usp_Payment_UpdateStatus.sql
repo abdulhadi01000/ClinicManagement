@@ -3,8 +3,6 @@
     @Status INT
 AS
 BEGIN
-    SET NOCOUNT ON;
-
     UPDATE dbo.Payment
     SET Status = @Status
     WHERE PaymentID = @PaymentID;

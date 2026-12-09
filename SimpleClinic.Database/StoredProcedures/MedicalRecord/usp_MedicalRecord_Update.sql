@@ -6,9 +6,6 @@
     @Notes NVARCHAR(500)
 AS
 BEGIN
-
-	SET NOCOUNT ON;
-
 	UPDATE MedicalRecord SET
 	AppointmentID = @AppointmentID,
 	Description = @Description,

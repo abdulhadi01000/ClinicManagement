@@ -4,9 +4,6 @@
 	@IsActive BIT
 AS
 BEGIN
-
-	SET NOCOUNT ON;
-
 	UPDATE Doctor SET
 	
 		IsActive = @IsActive,

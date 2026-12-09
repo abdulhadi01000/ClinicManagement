@@ -6,9 +6,6 @@
 	@Status INT
 AS
 BEGIN
-
-	SET NOCOUNT ON;
-
 	UPDATE Appointment SET
 		PatientID = @PatientID,
 		DoctorID = @DoctorID,
