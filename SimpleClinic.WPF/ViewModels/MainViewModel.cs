@@ -1,25 +1,24 @@
-﻿namespace SimpleClinic.WPF.ViewModels;
+﻿using SimpleClinic.WPF.ViewModels.Patient;
+
+namespace SimpleClinic.WPF.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
     private readonly IServiceProvider _serviceProvider;
 
-    [ObservableProperty]
-    private ObservableObject? _currentViewModel;
-
-    [ObservableProperty]
-    private string _activeSection = "Patients";
+    [ObservableProperty] public partial ObservableObject? CurrentViewModel { get; set; }
 
     public MainViewModel(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        NavigateToPatients();
+        ShowPatients();
     }
 
     [RelayCommand]
-    private void NavigateToPatients()
+    private void ShowPatients()
     {
-        ActiveSection = "Patients";
-        CurrentViewModel = _serviceProvider.GetRequiredService<PatientsViewModel>();
+        var vm = _serviceProvider.GetRequiredService<PatientListViewModel>();
+        CurrentViewModel = vm;
+        _ = vm.LoadPatientsAsync();
     }
 }
