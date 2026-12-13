@@ -13,14 +13,10 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
 
 
     [ObservableProperty] public partial int PatientID { get; set; }
-
     [ObservableProperty] public partial bool IsActive { get; set; } = true;
-
     [ObservableProperty] public partial string? ErrorMessage { get; set; }
-
     [ObservableProperty] public partial bool IsBusy { get; set; }
 
-    [RelayCommand]
     public async Task InitializeAsync(int? patientID = null, CancellationToken cancellationToken = default)
     {
         try
@@ -29,9 +25,7 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
             ErrorMessage = null;
 
             var countries = await _countryBLL.GetAllAsync(cancellationToken);
-            PersonForm.Countries.Clear();
-            foreach (var c in countries)
-                PersonForm.Countries.Add(c);
+            PersonForm.SetCountries(countries);
 
             if (patientID is > 0)
             {
@@ -41,6 +35,10 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
                     PatientID = patient.PatientID;
                     IsActive = patient.IsActive;
                     PersonForm.LoadFromDTO(patient);
+                }
+                else
+                {
+                    ErrorMessage = "Patient record was not found.";
                 }
             }
         }
