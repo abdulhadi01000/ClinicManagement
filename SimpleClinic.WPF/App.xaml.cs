@@ -1,9 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using SimpleClinic.BusinessLogic;
+﻿using SimpleClinic.BusinessLogic;
 using SimpleClinic.WPF.ViewModels;
 using SimpleClinic.WPF.ViewModels.Patient;
-using System;
-using System.Windows;
 
 namespace SimpleClinic.WPF
 {

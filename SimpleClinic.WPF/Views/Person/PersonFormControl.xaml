@@ -7,20 +7,6 @@
              mc:Ignorable="d" 
              d:DataContext="{d:DesignInstance Type=vm:PersonFormViewModel, IsDesignTimeCreatable=True}"
              d:DesignHeight="420" d:DesignWidth="500">
-
-    <UserControl.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,0,0,4" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="6,4" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-        </Style>
-    </UserControl.Resources>
-
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -30,7 +16,6 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- الصف 0: الاسم الكامل -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -41,22 +26,24 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="First Name *" />
+                <TextBlock Text="First Name *" 
+               Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Second Name *" />
+                <TextBlock Text="Second Name *"
+               Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding SecondName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <StackPanel Grid.Column="4">
-                <TextBlock Text="Last Name *" />
+                <TextBlock Text="Last Name *" 
+               Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding LastName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </Grid>
 
-        <!-- الصف 1: الرقم الوطني + الجنس -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
@@ -65,19 +52,16 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="National No *" />
+                <TextBlock Text="National No *" Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding NationalNo, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Gender *" />
-                <ComboBox Height="30" Margin="0,0,0,10" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Genders}"
-                          SelectedItem="{Binding Gender}" />
+                <TextBlock Text="Gender *" Style="{StaticResource FormLabelStyle}" />
+                <ComboBox ItemsSource="{Binding Genders}" SelectedItem="{Binding Gender}" />
             </StackPanel>
         </Grid>
 
-        <!-- الصف 2: تاريخ الميلاد + الدولة -->
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -86,22 +70,28 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Birth Date *" />
-                <DatePicker Height="30" Margin="0,0,0,10" VerticalContentAlignment="Center"
-                            SelectedDate="{Binding BirthDate}" />
+                <TextBlock Text="Birth Date *" Style="{StaticResource FormLabelStyle}" />
+                <DatePicker SelectedDate="{Binding BirthDate}" />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Country *" />
-                <ComboBox Height="30" Margin="0,0,0,10" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Countries}"
+                <TextBlock Text="Country *" Style="{StaticResource FormLabelStyle}" />
+                <ComboBox ItemsSource="{Binding CountriesView}"
                           DisplayMemberPath="CountryName"
                           SelectedValuePath="CountryID"
-                          SelectedValue="{Binding CountryID}" />
+                          SelectedValue="{Binding CountryID, Mode=TwoWay}"
+                          Text="{Binding CountrySearchText, UpdateSourceTrigger=PropertyChanged}"
+                          IsDropDownOpen="{Binding IsCountryDropDownOpen}"
+                          IsEditable="True"
+                          IsTextSearchEnabled="False"
+                          TextSearch.TextPath="CountryName"
+                          StaysOpenOnEdit="True"
+                          GotFocus="CountryComboBox_GotFocus"
+                          PreviewKeyDown="CountryComboBox_PreviewKeyDown" />
             </StackPanel>
+
         </Grid>
 
-        <!-- الصف 3: الهاتف + البريد الإلكتروني -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -110,19 +100,18 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Phone *" />
+                <TextBlock Text="Phone *" Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Email" />
+                <TextBlock Text="Email" Style="{StaticResource FormLabelStyle}" />
                 <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </Grid>
 
-        <!-- الصف 4: العنوان -->
         <StackPanel Grid.Row="4">
-            <TextBlock Text="Address" />
+            <TextBlock Text="Address" Style="{StaticResource FormLabelStyle}" />
             <TextBox Height="55" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top"
                      Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
