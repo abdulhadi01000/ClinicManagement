@@ -6,7 +6,7 @@
              xmlns:vm="clr-namespace:SimpleClinic.WPF.ViewModels.Person"
              mc:Ignorable="d" 
              d:DataContext="{d:DesignInstance Type=vm:PersonFormViewModel, IsDesignTimeCreatable=True}"
-             d:DesignHeight="420" d:DesignWidth="500">
+             d:DesignHeight="350" d:DesignWidth="500">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -76,18 +76,12 @@
 
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Country *" Style="{StaticResource FormLabelStyle}" />
-                <ComboBox ItemsSource="{Binding CountriesView}"
-                          DisplayMemberPath="CountryName"
-                          SelectedValuePath="CountryID"
-                          SelectedValue="{Binding CountryID, Mode=TwoWay}"
-                          Text="{Binding CountrySearchText, UpdateSourceTrigger=PropertyChanged}"
-                          IsDropDownOpen="{Binding IsCountryDropDownOpen}"
-                          IsEditable="True"
-                          IsTextSearchEnabled="False"
-                          TextSearch.TextPath="CountryName"
-                          StaysOpenOnEdit="True"
-                          GotFocus="CountryComboBox_GotFocus"
-                          PreviewKeyDown="CountryComboBox_PreviewKeyDown" />
+                <ComboBox ItemsSource="{Binding Countries}"
+                DisplayMemberPath="CountryName"
+                SelectedValuePath="CountryID"
+                SelectedValue="{Binding CountryID}"
+                IsTextSearchEnabled="True"
+                TextSearch.TextPath="CountryName" />
             </StackPanel>
 
         </Grid>

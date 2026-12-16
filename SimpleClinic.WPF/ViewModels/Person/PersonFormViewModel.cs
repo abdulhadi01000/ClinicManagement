@@ -1,8 +1,4 @@
 ﻿using SimpleClinic.DTO;
-using System.ComponentModel;
-using System.Diagnostics.Metrics;
-using System.Windows.Controls;
-using System.Windows.Data;
 
 namespace SimpleClinic.WPF.ViewModels.Person;
 
@@ -23,56 +19,6 @@ public partial class PersonFormViewModel : ObservableObject
     [ObservableProperty] public partial string? Email { get; set; }
     [ObservableProperty] public partial string? Address { get; set; }
 
-    public PersonFormViewModel()
-    {
-        CountriesView = CollectionViewSource.GetDefaultView(Countries);
-        CountriesView.Filter = FilterCountries;
-    }
-
-
-    #region CountriesComboBoxFilter
-    public ICollectionView CountriesView { get; }
-    public bool IsNavigatingCountries { get; set; }
-    [ObservableProperty] public partial string CountrySearchText { get; set; } = string.Empty;
-    [ObservableProperty] public partial bool IsCountryDropDownOpen { get; set; }
-    partial void OnCountrySearchTextChanged(string value)
-    {
-        if (IsNavigatingCountries) return;
-
-        var selected = Countries.FirstOrDefault(c => c.CountryID == CountryID);
-        if (selected is not null &&
-            string.Equals(selected.CountryName, value, StringComparison.OrdinalIgnoreCase))
-            return;
-
-        CountriesView.Refresh();
-        IsCountryDropDownOpen = true;
-    }
-
-    private bool FilterCountries(object obj)
-    {
-        if (obj is not CountryDTO country) return false;
-        if (string.IsNullOrWhiteSpace(CountrySearchText)) return true;
-        if (string.IsNullOrEmpty(country.CountryName)) return false;
-
-        // If the text exactly matches the selected country, show everything
-        var selected = Countries.FirstOrDefault(c => c.CountryID == CountryID);
-        if (selected?.CountryName is not null &&
-            string.Equals(selected.CountryName, CountrySearchText, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return country.CountryName.Contains(CountrySearchText, StringComparison.OrdinalIgnoreCase);
-    }
-
-    partial void OnCountryIDChanged(int value)
-    {
-        var selected = Countries.FirstOrDefault(c => c.CountryID == value);
-        if (selected?.CountryName is not null &&
-            !string.Equals(CountrySearchText, selected.CountryName, StringComparison.OrdinalIgnoreCase))
-        {
-            CountrySearchText = selected.CountryName;
-        }
-    }
-
     public void SetCountries(IEnumerable<CountryDTO> countries)
     {
         Countries.Clear();
@@ -85,9 +31,6 @@ public partial class PersonFormViewModel : ObservableObject
                 CountryID = jordan.CountryID;
         }
     }
-
-    #endregion
-
 
     public void LoadFromDTO(PersonDTO dto)
     {
