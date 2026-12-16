@@ -160,37 +160,51 @@ namespace SimpleClinic.DataAccess
 
         private static DoctorDTO MapReaderToDoctorDTO(SqlDataReader reader, DoctorOrdinals ord)
         {
-            int docCountryID = reader.GetInt32(ord.DoctorCountryIDOrd);
-            int docSpec = reader.GetInt32(ord.SpecializationIDOrd);
+            int doctorID = reader.GetInt32(ord.DoctorIDOrd);                                                // 0
+            bool isActive = reader.GetBoolean(ord.DoctorIsActiveOrd);                                       // 1
+            int personID = reader.GetInt32(ord.DoctorPersonIDOrd);                                          // 2
+            string firstName = reader.GetString(ord.DoctorFirstNameOrd);                                    // 3
+            string secondName = reader.GetString(ord.DoctorSecondNameOrd);                                  // 4
+            string lastName = reader.GetString(ord.DoctorLastNameOrd);                                      // 5
+            string nationalNo = reader.GetString(ord.DoctorNationalNoOrd);                                  // 6
+            DateTime birthDate = reader.GetDateTime(ord.DoctorBirthDateOrd);                                // 7
+            PersonDTO.enGender gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGenderOrd);            // 8
+            string phone = reader.GetString(ord.DoctorPhoneOrd);                                            // 9
+            string? email = reader.IsDBNull(ord.DoctorEmailOrd) ? null : reader.GetString(ord.DoctorEmailOrd);       // 10
+            string? address = reader.IsDBNull(ord.DoctorAddressOrd) ? null : reader.GetString(ord.DoctorAddressOrd); // 11
+            int docCountryID = reader.GetInt32(ord.DoctorCountryIDOrd);                                     // 12
+            string docCountryName = reader.GetString(ord.DoctorCountryNameOrd);                             // 13
+            int docSpecID = reader.GetInt32(ord.SpecializationIDOrd);                                       // 14
+            string docSpecName = reader.GetString(ord.SpecializationNameOrd);                               // 15
 
-            return new DoctorDTO 
+            return new DoctorDTO
             {
-                DoctorID = reader.GetInt32(ord.DoctorIDOrd),
-                PersonID = reader.GetInt32(ord.DoctorPersonIDOrd),
-                FirstName = reader.GetString(ord.DoctorFirstNameOrd),
-                SecondName = reader.GetString(ord.DoctorSecondNameOrd),
-                LastName = reader.GetString(ord.DoctorLastNameOrd),
-                NationalNo = reader.GetString(ord.DoctorNationalNoOrd),
+                DoctorID = doctorID,
+                IsActive = isActive,
+                PersonID = personID,
+                FirstName = firstName,
+                SecondName = secondName,
+                LastName = lastName,
+                NationalNo = nationalNo,
+                BirthDate = birthDate,
+                Gender = gender,
+                Phone = phone,
+                Email = email,
+                Address = address,
                 CountryID = docCountryID,
                 Country = new CountryDTO
                 {
                     CountryID = docCountryID,
-                    CountryName = reader.GetString(ord.DoctorCountryNameOrd)
+                    CountryName = docCountryName
                 },
-                BirthDate = reader.GetDateTime(ord.DoctorBirthDateOrd),
-                Gender = (PersonDTO.enGender)reader.GetByte(ord.DoctorGenderOrd),
-                Phone = reader.GetString(ord.DoctorPhoneOrd),
-                Email = reader.IsDBNull(ord.DoctorEmailOrd) ? null : reader.GetString(ord.DoctorEmailOrd),
-                Address = reader.IsDBNull(ord.DoctorAddressOrd) ? null : reader.GetString(ord.DoctorAddressOrd),
-                IsActive = reader.GetBoolean(ord.DoctorIsActiveOrd),
-                SpecializationID = docSpec,
+                SpecializationID = docSpecID,
                 Specialization = new SpecializationDTO
                 {
-                    SpecializationID = docSpec,
-                    SpecializationName = reader.GetString(ord.SpecializationNameOrd)
+                    SpecializationID = docSpecID,
+                    SpecializationName = docSpecName
                 }
             };
-        }
+        }        
         #endregion
     }
 }
