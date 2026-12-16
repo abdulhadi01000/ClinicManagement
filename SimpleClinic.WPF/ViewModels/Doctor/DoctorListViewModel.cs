@@ -14,7 +14,7 @@ public partial class DoctorListViewModel(
     public ObservableCollection<DoctorDTO> Doctors { get; } = [];
 
     [ObservableProperty] public partial DoctorDTO? Doctor { get; set; }
-    [ObservableProperty] public partial bool IsActiveFilter { get; set; } = true;
+    [ObservableProperty] public partial bool? IsActiveFilter { get; set; } = true;
     [ObservableProperty] public partial int CurrentPage { get; set; } = 1;
     [ObservableProperty] public partial int PageSize { get; set; } = 10;
     [ObservableProperty] public partial bool IsLoading { get; set; }
@@ -122,6 +122,12 @@ public partial class DoctorListViewModel(
         if (CurrentPage <= 1) return;
         CurrentPage--;
         await LoadDoctorsAsync(cancellationToken);
+    }
+
+    partial void OnIsActiveFilterChanged(bool? value)
+    {
+        CurrentPage = 1;
+        _ = LoadDoctorsAsync();
     }
 
 }
