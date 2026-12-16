@@ -8,7 +8,8 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Data.SqlClient" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
         <PackageReference Include="System.Configuration.ConfigurationManager" />
         <PackageReference Include="System.Security.Cryptography.Pkcs" />
     </ItemGroup>
