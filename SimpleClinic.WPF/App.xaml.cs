@@ -1,6 +1,7 @@
 ﻿using SimpleClinic.BusinessLogic;
 using SimpleClinic.WPF.ViewModels;
 using SimpleClinic.WPF.ViewModels.Patient;
+using SimpleClinic.WPF.ViewModels.Person;
 
 namespace SimpleClinic.WPF
 {
@@ -26,7 +27,9 @@ namespace SimpleClinic.WPF
             services.AddSingleton<MainWindow>();
 
             // Patient
+            services.AddTransient<PersonSelectorViewModel>();
             services.AddTransient<PatientListViewModel>();
+
             services.AddTransient<PatientEditorViewModel>();
         }
 
