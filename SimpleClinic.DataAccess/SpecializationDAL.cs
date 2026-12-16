@@ -31,18 +31,16 @@ namespace SimpleClinic.DataAccess
             return null;
         }
 
-        public async Task<List<SpecializationDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
+        public async Task<List<SpecializationDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            List<SpecializationDTO> specializationList = new(pageSize > 0 ? pageSize : 10);
+            List<SpecializationDTO> specializationList = new();
 
             await using SqlConnection conn = new(_connectionString);
             await using SqlCommand cmd = new("usp_Specialization_GetAll", conn)
             {
                 CommandType = CommandType.StoredProcedure
             };
-            cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
-            cmd.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
-
+            
             await conn.OpenAsync(cancellationToken);
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
                 CommandBehavior.SequentialAccess,

@@ -15,12 +15,9 @@ namespace SimpleClinic.BusinessLogic
             return await _specializationDAL.GetByIDAsync(specializationID, cancellationToken);
         }
 
-        public async Task<List<SpecializationDTO>> GetAllAsync(int pageSize = 10, int offset = 0, CancellationToken cancellationToken = default)
+        public async Task<List<SpecializationDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            if (pageSize <= 0) pageSize = 10;
-            if (offset < 0) offset = 0;
-
-            return await _specializationDAL.GetAllAsync(pageSize, offset, cancellationToken);
+            return await _specializationDAL.GetAllAsync(cancellationToken);
         }
     }
 }
