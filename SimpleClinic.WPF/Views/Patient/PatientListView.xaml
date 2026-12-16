@@ -11,22 +11,40 @@
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 1. الشريط العلوي -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="Patients Management" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Refresh" 
+                        Command="{Binding LoadPatientsCommand}" 
+                        Width="90" 
+                        Height="32"
+                        Margin="0,0,8,0" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Refresh" Command="{Binding LoadPatientsCommand}" Width="90" Height="32" Margin="0,0,8,0" />
-                <Button Content="+ Add Patient" Command="{Binding AddPatientCommand}" Width="120" Height="32" FontWeight="SemiBold" />
+                <Button Content="+ Add Patient" 
+                        Command="{Binding AddPatientCommand}" 
+                        Width="120"
+                        Height="32" 
+                        FontWeight="SemiBold" />
             </StackPanel>
+
+            <TextBlock Text="Patients Management" 
+                       FontSize="22"
+                       FontWeight="Bold" 
+                       VerticalAlignment="Center" />
         </DockPanel>
 
-        <!-- 2. جدول عرض المرضى -->
-        <DataGrid Grid.Row="1"
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+            <CheckBox Content="Show Active Patients Only"
+                      IsChecked="{Binding IsActiveFilter}"
+                      IsThreeState="True"
+                      VerticalAlignment="Center" />
+        </StackPanel>
+
+        <DataGrid Grid.Row="2"
                   ItemsSource="{Binding Patients}"
                   SelectedItem="{Binding SelectedPatient}"
                   AutoGenerateColumns="False"
@@ -43,7 +61,6 @@
                 <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="1.2*" />
                 <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="70" />
 
-                <!-- عمود الإجراءات -->
                 <DataGridTemplateColumn Header="Actions" Width="140">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -63,8 +80,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- 3. شريط التنقل السفلي -->
-        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
             <TextBlock Text="{Binding StatusMessage}" Foreground="#D32F2F" VerticalAlignment="Center" />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

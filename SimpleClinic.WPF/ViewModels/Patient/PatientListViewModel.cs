@@ -15,7 +15,7 @@ public partial class PatientListViewModel(
     public ObservableCollection<PatientDTO> Patients { get; } = [];
 
     [ObservableProperty] public partial PatientDTO? SelectedPatient { get; set; }
-    [ObservableProperty] public partial bool? IsActiveFilter { get; set; }
+    [ObservableProperty] public partial bool? IsActiveFilter { get; set; } = true;
     [ObservableProperty] public partial int CurrentPage { get; set; } = 1;
     [ObservableProperty] public partial int PageSize { get; set; } = 10;
     [ObservableProperty] public partial bool IsLoading { get; set; }
@@ -118,5 +118,11 @@ public partial class PatientListViewModel(
         if (CurrentPage <= 1) return;
         CurrentPage--;
         await LoadPatientsAsync();
+    }
+
+    partial void OnIsActiveFilterChanged(bool? value)
+    {
+        CurrentPage = 1;
+        _ = LoadPatientsAsync();
     }
 }
