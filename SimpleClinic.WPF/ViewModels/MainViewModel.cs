@@ -1,4 +1,5 @@
-﻿using SimpleClinic.WPF.ViewModels.Patient;
+﻿using SimpleClinic.WPF.ViewModels.Doctor;
+using SimpleClinic.WPF.ViewModels.Patient;
 
 namespace SimpleClinic.WPF.ViewModels;
 
@@ -20,5 +21,13 @@ public partial class MainViewModel : ObservableObject
         var vm = _serviceProvider.GetRequiredService<PatientListViewModel>();
         CurrentViewModel = vm;
         _ = vm.LoadPatientsAsync();
+    }
+
+    [RelayCommand]
+    private void ShowDoctors()
+    {
+        var vm = _serviceProvider.GetRequiredService<DoctorListViewModel>();
+        CurrentViewModel = vm;
+        _ = vm.LoadDoctorsAsync();
     }
 }

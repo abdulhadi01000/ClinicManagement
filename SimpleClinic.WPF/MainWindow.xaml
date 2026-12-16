@@ -4,12 +4,18 @@
         xmlns:vm="clr-namespace:SimpleClinic.WPF.ViewModels"
         xmlns:patientVM="clr-namespace:SimpleClinic.WPF.ViewModels.Patient"
         xmlns:patientViews="clr-namespace:SimpleClinic.WPF.Views.Patient"
+        xmlns:doctorVm="clr-namespace:SimpleClinic.WPF.ViewModels.Doctor"
+        xmlns:doctorViews="clr-namespace:SimpleClinic.WPF.Views.Doctor"
         Title="SimpleClinic" Width="1100" Height="700"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
         <DataTemplate DataType="{x:Type patientVM:PatientListViewModel}">
             <patientViews:PatientListView />
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type doctorVm:DoctorListViewModel}">
+            <doctorViews:DoctorListView />
         </DataTemplate>
     </Window.Resources>
 
@@ -18,7 +24,7 @@
             <ColumnDefinition Width="200" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        
+
         <Border Grid.Column="0" Background="#1E293B" Padding="12">
             <StackPanel>
                 <TextBlock Text="SimpleClinic" Foreground="White" FontSize="20"
@@ -26,8 +32,15 @@
 
                 <Button Content="Patients"
                         Command="{Binding ShowPatientsCommand}"
-                        Height="38" Margin="0,0,0,8"
-                        HorizontalContentAlignment="Left" Padding="12,0" />
+                        Padding="12,10"
+                        Margin="0,0,0,8"
+                        HorizontalContentAlignment="Left" />
+
+                <Button Content="Doctors"
+                        Command="{Binding ShowDoctorsCommand}"
+                        Padding="12,10"
+                        Margin="0,0,0,8"
+                        HorizontalContentAlignment="Left" />
             </StackPanel>
         </Border>
 

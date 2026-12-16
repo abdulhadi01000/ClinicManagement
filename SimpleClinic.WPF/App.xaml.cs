@@ -1,5 +1,6 @@
 ﻿using SimpleClinic.BusinessLogic;
 using SimpleClinic.WPF.ViewModels;
+using SimpleClinic.WPF.ViewModels.Doctor;
 using SimpleClinic.WPF.ViewModels.Patient;
 using SimpleClinic.WPF.ViewModels.Person;
 
@@ -29,8 +30,11 @@ namespace SimpleClinic.WPF
             // Patient
             services.AddTransient<PersonSelectorViewModel>();
             services.AddTransient<PatientListViewModel>();
-
             services.AddTransient<PatientEditorViewModel>();
+
+            // Doctor
+            services.AddTransient<DoctorListViewModel>();
+            services.AddTransient<DoctorEditorViewModel>();
         }
 
         protected override void OnStartup(StartupEventArgs e)
