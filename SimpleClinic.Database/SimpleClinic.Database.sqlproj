@@ -140,6 +140,7 @@
     <Build Include="Views\uv_Payment.sql" />
     <Build Include="StoredProcedures\Payment\usp_Payment_UpdateStatus.sql" />
     <Build Include="StoredProcedures\Prescription\usp_Prescriptions_ExistsByMedicalRecordAndMedication.sql" />
+    <Build Include="StoredProcedures\Person\usp_Person_GetByNationalNo.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment1.sql" />

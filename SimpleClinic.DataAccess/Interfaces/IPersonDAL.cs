@@ -5,6 +5,7 @@ namespace SimpleClinic.DataAccess.Interfaces
     public interface IPersonDAL
     {
         Task<PersonDTO?> GetByIDAsync(int personID, CancellationToken cancellationToken = default);
+        Task<PersonDTO?> GetByNationalNoAsync(string nationalNo, CancellationToken cancellationToken = default);
         Task<int?> AddAsync(PersonDTO person, CancellationToken cancellationToken = default);
         Task<bool> UpdateAsync(PersonDTO person, CancellationToken cancellationToken = default);
         Task<bool> DeleteAsync(int personID, CancellationToken cancellationToken = default);

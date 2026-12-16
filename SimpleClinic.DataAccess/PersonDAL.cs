@@ -31,6 +31,29 @@ namespace SimpleClinic.DataAccess
             return null;
         }
 
+        public async Task<PersonDTO?> GetByNationalNoAsync(string nationalNo, CancellationToken cancellationToken = default)
+        {
+            await using SqlConnection conn = new(_connectionString);
+            await using SqlCommand cmd = new("usp_Person_GetByNationalNo", conn)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            cmd.Parameters.Add("@NationalNo", SqlDbType.NVarChar, 20).Value = nationalNo;
+
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(
+                CommandBehavior.SequentialAccess | CommandBehavior.SingleRow,
+                cancellationToken);
+
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                PersonOrdinals ord = GetPersonOrdinals(reader);
+                return MapReaderToPersonDTO(reader, ord);
+            }
+
+            return null;
+        }
+
         public async Task<int?> AddAsync(PersonDTO p, CancellationToken cancellationToken = default)
         {
             await using SqlConnection conn = new(_connectionString);

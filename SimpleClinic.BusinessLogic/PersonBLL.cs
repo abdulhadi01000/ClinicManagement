@@ -42,6 +42,14 @@ namespace SimpleClinic.BusinessLogic
             return await _personDAL.GetByIDAsync(personID, cancellationToken);
         }
 
+        public async Task<PersonDTO?> GetByNationalNoAsync(string nationalNo, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(nationalNo))
+                throw new ArgumentException("National number cannot be empty.", nameof(nationalNo));
+
+            return await _personDAL.GetByNationalNoAsync(nationalNo.Trim(), cancellationToken);
+        }
+
         public async Task<bool> DeleteAsync(int personID, CancellationToken cancellationToken = default)
         {
             if (personID <= 0) return false;
