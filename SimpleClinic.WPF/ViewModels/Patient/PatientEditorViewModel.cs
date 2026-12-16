@@ -4,11 +4,10 @@ using SimpleClinic.DTO;
 
 namespace SimpleClinic.WPF.ViewModels.Patient;
 
-public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL countryBLL) : ObservableObject
+public partial class PatientEditorViewModel(IPatientBLL patientBLL, PersonSelectorViewModel personSelector) : ObservableObject
 {
     private readonly IPatientBLL _patientBLL = patientBLL;
-    private readonly ICountryBLL _countryBLL = countryBLL;
-    public PersonFormViewModel PersonForm { get; } = new();
+    public PersonSelectorViewModel PersonSelector { get; } = personSelector;
     public event Action<bool>? RequestClose;
 
 
@@ -23,10 +22,7 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
         {
             IsBusy = true;
             ErrorMessage = null;
-
-            var countries = await _countryBLL.GetAllAsync(cancellationToken);
-            PersonForm.SetCountries(countries);
-
+            await PersonSelector.LoadCountriesAsync(cancellationToken);
             if (patientID is > 0)
             {
                 var patient = await _patientBLL.GetByIDAsync(patientID.Value, cancellationToken);
@@ -34,7 +30,7 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
                 {
                     PatientID = patient.PatientID;
                     IsActive = patient.IsActive;
-                    PersonForm.LoadFromDTO(patient);
+                    PersonSelector.LoadExistingPerson(patient);
                 }
                 else
                 {
@@ -60,17 +56,36 @@ public partial class PatientEditorViewModel(IPatientBLL patientBLL, ICountryBLL 
             IsBusy = true;
             ErrorMessage = null;
 
-            var dto = new PatientDTO
+            var patient = new PatientDTO
             {
                 PatientID = PatientID,
                 IsActive = IsActive
             };
-            PersonForm.ApplyToDTO(dto);
+
+            PersonSelector.PersonForm.ApplyToDTO(patient);
 
             if (PatientID == 0)
-                await _patientBLL.AddAsync(dto, cancellationToken);
+            {
+                int? newId = await _patientBLL.AddAsync(patient, cancellationToken);
+                if (newId is > 0)
+                {
+                    PatientID = newId.Value;
+                }
+                else
+                {
+                    ErrorMessage = "Failed to add patient.";
+                    return;
+                }
+            }
             else
-                await _patientBLL.UpdateAsync(dto, cancellationToken);
+            {
+                bool updated = await _patientBLL.UpdateAsync(patient, cancellationToken);
+                if (!updated)
+                {
+                    ErrorMessage = "Failed to update patient.";
+                    return;
+                }
+            }
 
             RequestClose?.Invoke(true);
         }

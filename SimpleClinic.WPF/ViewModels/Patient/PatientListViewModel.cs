@@ -47,11 +47,11 @@ public partial class PatientListViewModel(
     }
 
     [RelayCommand]
-    private async Task AddPatientAsync()
+    private async Task AddPatientAsync(CancellationToken cancellationToken)
     {
         using var scope = _serviceProvider.CreateScope();
         var editorVM = scope.ServiceProvider.GetRequiredService<PatientEditorViewModel>();
-        await editorVM.InitializeAsync();
+        await editorVM.InitializeAsync(cancellationToken: cancellationToken);
 
         var window = new PatientEditorWindow(editorVM)
         {
@@ -59,17 +59,17 @@ public partial class PatientListViewModel(
         };
 
         if (window.ShowDialog() == true)
-            await LoadPatientsAsync();
+            await LoadPatientsAsync(cancellationToken);
     }
 
     [RelayCommand]
-    private async Task EditPatientAsync(PatientDTO? patient)
+    private async Task EditPatientAsync(PatientDTO? patient, CancellationToken cancellationToken)
     {
         if (patient is null) return;
 
         using var scope = _serviceProvider.CreateScope();
         var editorVM = scope.ServiceProvider.GetRequiredService<PatientEditorViewModel>();
-        await editorVM.InitializeAsync(patient.PatientID);
+        await editorVM.InitializeAsync(patient.PatientID, cancellationToken);
 
         var window = new PatientEditorWindow(editorVM)
         {
@@ -77,7 +77,7 @@ public partial class PatientListViewModel(
         };
 
         if (window.ShowDialog() == true)
-            await LoadPatientsAsync();
+            await LoadPatientsAsync(cancellationToken);
     }
 
     [RelayCommand]
