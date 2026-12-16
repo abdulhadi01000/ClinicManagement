@@ -165,26 +165,37 @@ namespace SimpleClinic.DataAccess
 
         private static PersonDTO MapReaderToPersonDTO(SqlDataReader reader, PersonOrdinals ord)
         {
-            int countryID = reader.GetInt32(ord.CountryIDOrd);
+            int personID = reader.GetInt32(ord.PersonIDOrd);           // 0
+            string firstName = reader.GetString(ord.FirstNameOrd);     // 1
+            string secondName = reader.GetString(ord.SecondNameOrd);   // 2
+            string lastName = reader.GetString(ord.LastNameOrd);       // 3
+            string nationalNo = reader.GetString(ord.NationalNoOrd);   // 4
+            int countryID = reader.GetInt32(ord.CountryIDOrd);         // 5
+            string countryName = reader.GetString(ord.CountryNameOrd); // 6
+            DateTime birthDate = reader.GetDateTime(ord.BirthDateOrd); // 7
+            var gender = (PersonDTO.enGender)reader.GetByte(ord.GenderOrd); // 8 (أو GetInt32 حسب نوع العمود)
+            string phone = reader.GetString(ord.PhoneOrd);             // 9
+            string? email = reader.IsDBNull(ord.EmailOrd) ? null : reader.GetString(ord.EmailOrd);       // 10
+            string? address = reader.IsDBNull(ord.AddressOrd) ? null : reader.GetString(ord.AddressOrd); // 11
 
             return new PersonDTO
             {
-                PersonID = reader.GetInt32(ord.PersonIDOrd),
-                FirstName = reader.GetString(ord.FirstNameOrd),
-                SecondName = reader.GetString(ord.SecondNameOrd),
-                LastName = reader.GetString(ord.LastNameOrd),
-                NationalNo = reader.GetString(ord.NationalNoOrd),
+                PersonID = personID,
+                FirstName = firstName,
+                SecondName = secondName,
+                LastName = lastName,
+                NationalNo = nationalNo,
                 CountryID = countryID,
                 Country = new CountryDTO
                 {
                     CountryID = countryID,
-                    CountryName = reader.GetString(ord.CountryNameOrd)
+                    CountryName = countryName
                 },
-                BirthDate = reader.GetDateTime(ord.BirthDateOrd),
-                Gender = (PersonDTO.enGender)reader.GetByte(ord.GenderOrd),
-                Phone = reader.GetString(ord.PhoneOrd),
-                Email = reader.IsDBNull(ord.EmailOrd) ? null : reader.GetString(ord.EmailOrd),
-                Address = reader.IsDBNull(ord.AddressOrd) ? null : reader.GetString(ord.AddressOrd)
+                BirthDate = birthDate,
+                Gender = gender,
+                Phone = phone,
+                Email = email,
+                Address = address
             };
         }
 
