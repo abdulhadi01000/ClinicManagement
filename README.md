@@ -1,4 +1,4 @@
-# SimpleClinic
+# ClinicManagement
 
 A multi-tier desktop clinic management system built with **C# (.NET 10)**, **WPF**, and **SQL Server**, engineered with clean architectural boundaries, asynchronous data access, and Dependency Injection.
 
@@ -6,7 +6,7 @@ A multi-tier desktop clinic management system built with **C# (.NET 10)**, **WPF
 
 ## Overview & Purpose
 
-**SimpleClinic** is designed to digitize and streamline daily clinical operations—managing patient demographics, doctor profiles and specializations, appointment lifecycles, electronic medical records, prescriptions, and billing transactions.
+**ClinicManagement** is designed to digitize and streamline daily clinical operations—managing patient demographics, doctor profiles and specializations, appointment lifecycles, electronic medical records, prescriptions, and billing transactions.
 
 Beyond functional clinic management, the project serves as an architectural reference implementation demonstrating strict separation of concerns, state-machine business rule enforcement, raw ADO.NET performance optimizations, and testable multi-tier design without heavy ORM overhead.
 
@@ -24,7 +24,7 @@ Beyond functional clinic management, the project serves as an architectural refe
 ---
 
 ## Architecture
-![SimpleClinic Layered Architecture](Docs/architecture.svg)
+![ClinicManagement Layered Architecture](Docs/architecture.svg)
 
 ### Key Architectural Decisions
 * **Encapsulated Data Access (`internal` DAL):** Concrete DAL classes are marked `internal` and exposed exclusively through `public` interfaces (`IDAL`) registered via `AddDataAccessServices()`. The UI layer cannot bypass business rules to query the database directly.
@@ -36,18 +36,18 @@ Beyond functional clinic management, the project serves as an architectural refe
 
 The relational database is normalized into 11 core tables enforcing referential integrity, unique constraints, and status check constraints across patients, doctors, appointments, clinical records, prescriptions, and payments:
 
-![SimpleClinic Entity-Relationship Diagram](Docs/database-schema.svg)
+![ClinicManagement Entity-Relationship Diagram](Docs/database-schema.svg)
 ---
 
 ## Solution Structure & Projects
 
 | Project | Layer / Role | Why It Was Used |
 | :--- | :--- | :--- |
-| **`SimpleClinic.DTO`** | Domain Data Contracts | Holds lightweight Data Transfer Objects (`PatientDTO`, `AppointmentDTO`, etc.), domain enums, and field length constants (`MaxLength`). Shared across all layers without introducing circular dependencies. |
-| **`SimpleClinic.Database`** | SQL Server Database Project (`.sqlproj`) | Version-controls the relational schema, foreign keys, check constraints, views, and stored procedures (`usp_*`), compiling into a deployable `.dacpac`. |
-| **`SimpleClinic.DataAccess`** | Persistence Layer (DAL) | Isolates all SQL Server communication using parameterized stored procedures and manual reader-to-DTO mapping, keeping SQL logic out of business rules. |
-| **`SimpleClinic.BusinessLogic`** | Domain & Service Layer (BLL) | Centralizes input normalization, string length validation (`ValidationHelper`), appointment/payment state transitions, and multi-entity transactions. |
-| **`SimpleClinic.WPF`** | Presentation Layer & Composition Root | Provides the Windows desktop interface and configures the root `IServiceProvider` in `App.xaml.cs` to resolve windows and services cleanly. |
+| **`ClinicManagement.DTO`** | Domain Data Contracts | Holds lightweight Data Transfer Objects (`PatientDTO`, `AppointmentDTO`, etc.), domain enums, and field length constants (`MaxLength`). Shared across all layers without introducing circular dependencies. |
+| **`ClinicManagement.Database`** | SQL Server Database Project (`.sqlproj`) | Version-controls the relational schema, foreign keys, check constraints, views, and stored procedures (`usp_*`), compiling into a deployable `.dacpac`. |
+| **`ClinicManagement.DataAccess`** | Persistence Layer (DAL) | Isolates all SQL Server communication using parameterized stored procedures and manual reader-to-DTO mapping, keeping SQL logic out of business rules. |
+| **`ClinicManagement.BusinessLogic`** | Domain & Service Layer (BLL) | Centralizes input normalization, string length validation (`ValidationHelper`), appointment/payment state transitions, and multi-entity transactions. |
+| **`ClinicManagement.WPF`** | Presentation Layer & Composition Root | Provides the Windows desktop interface and configures the root `IServiceProvider` in `App.xaml.cs` to resolve windows and services cleanly. |
 
 ---
 
@@ -65,11 +65,11 @@ The relational database is normalized into 11 core tables enforcing referential 
 * **`Microsoft.Extensions.DependencyInjection.Abstractions`:** Allows `DataAccess` and `BusinessLogic` to expose `IServiceCollection` extension methods without coupling to a specific DI container implementation.
 * **`System.Configuration.ConfigurationManager`:** Reads database connection strings securely from `App.config`.
 * **`System.Security.Cryptography.Pkcs`:** Required cryptographic support dependency for `Microsoft.Data.SqlClient`.
-
+- **`CommunityToolkit.Mvvm`:** Source-generated MVVM helpers (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`) for clean, boilerplate-free ViewModels.
 ---
 
 ## Prerequisites
-Before building and running **SimpleClinic**, ensure your environment meets the following requirements:
+Before building and running **ClinicManagement**, ensure your environment meets the following requirements:
 
 * **Operating System:** Windows 10 or Windows 11 (required for WPF desktop runtime)
 * **SDK:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -81,16 +81,19 @@ Before building and running **SimpleClinic**, ensure your environment meets the 
 ## Getting Started
 
 1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/abdulhadi/SimpleClinic.git
-   cd SimpleClinic
-   ```
+	```bash
+	git clone https://github.com/abdulhadi01000/ClinicManagement.git
+	cd ClinicManagement
+	```
+
 2. **Deploy the Database:**
-   Publish `SimpleClinic.Database` (`.sqlproj` / `.dacpac`) to your local SQL Server instance.
+   Publish `ClinicManagement.Database` (`.sqlproj` / `.dacpac`) to your local SQL Server instance.
+
 3. **Configure Connection String:**
-   Update the connection string inside `SimpleClinic.WPF/App.config` to point to your SQL Server instance.
+   Update the connection string inside `ClinicManagement.WPF/App.config` to point to your SQL Server instance.
+
 4. **Build and Run:**
-   ```bash
-   dotnet build
-   dotnet run --project SimpleClinic.WPF
-   ```
+	```bash
+	dotnet build
+	dotnet run --project ClinicManagement.WPF
+	```
