@@ -23,6 +23,16 @@ Beyond functional clinic management, the project serves as an architectural refe
 
 ---
 
+## Roadmap & UI Status
+
+- [x] Database, DAL & BLL for all core modules
+- [x] WPF UI — Patients & Doctors Management
+- [ ] WPF UI — Appointments Scheduling
+- [ ] WPF UI — Medical Records & Prescriptions
+- [ ] WPF UI — Billing & Payments
+
+---
+
 ## Architecture
 ![ClinicManagement Layered Architecture](Docs/architecture.svg)
 
